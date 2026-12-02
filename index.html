@@ -233,6 +233,36 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
 #btnJump { left: max(22px, env(safe-area-inset-left)) !important; bottom: max(18px, env(safe-area-inset-bottom)) !important; }
 #btnMoney { right: max(22px, env(safe-area-inset-right)) !important; bottom: max(18px, env(safe-area-inset-bottom)) !important; }
 </style>
+
+<style id="shop-close-style">
+.shop-close-btn {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 9999;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(20, 20, 20, 0.78);
+  color: #fff;
+  font-size: 22px;
+  font-weight: bold;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.1s ease, background 0.1s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.shop-close-btn:active {
+  transform: scale(0.84);
+  background: rgba(220, 40, 40, 0.92);
+}
+</style>
 </head>
 <body>
 
@@ -296,6 +326,7 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
 
 <!-- МАГАЗИН -->
 <div id="shopScreen" class="overlay-screen hidden">
+  <button id="btnShopClose" class="shop-close-btn" onclick="openScreen('mainMenu')" aria-label="Закрыть магазин">✕</button>
   <div class="game-title" style="font-size:26px;">🛒 МАГАЗИН</div>
   <div class="game-subtitle">Ассортимент появится позже</div>
   <div class="shop-empty-box">
