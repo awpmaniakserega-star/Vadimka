@@ -507,6 +507,7 @@ const LEVELS_CONFIG = {
 let selectedLevelId = 1;
 
 function openScreen(screenId) {
+    if (typeof window.handleShopAudio === \"function\") window.handleShopAudio(screenId);
   ['mainMenu', 'profilesScreen', 'levelSelectScreen', 'shopScreen'].forEach(id => {
     document.getElementById(id).classList.toggle('hidden', id !== screenId);
   });
@@ -2742,5 +2743,42 @@ window.addEventListener('keydown', function(e) {
 }, { passive: false });
 </script>
 <script>(function(){const o=document.getElementById("fs-lock-overlay"),b=document.getElementById("fs-enter-btn"),i=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);let u=false;function c(){return i?u:!!(document.fullscreenElement||document.webkitFullscreenElement||document.msFullscreenElement)}function up(){if(c()){o.style.display="none";window.dispatchEvent(new Event("resize"))}else{o.style.display="flex"}}async function go(){const e=document.documentElement;try{if(e.requestFullscreen)await e.requestFullscreen();else if(e.webkitRequestFullscreen)await e.webkitRequestFullscreen();else u=true}catch(err){u=true}window.scrollTo(0,1);up()}b.addEventListener("pointerdown",e=>{e.preventDefault();go()});["fullscreenchange","webkitfullscreenchange","MSFullscreenChange"].forEach(ev=>document.addEventListener(ev,up));up()})();</script>
+
+<script>
+(function() {
+    window.shopBgmAudio = new Audio("Sound/shop_music.mp3");
+    window.shopBgmAudio.loop = true;
+    window.shopBgmAudio.volume = 0.6;
+
+    window.handleShopAudio = function(screenId) {
+        if (screenId === "shopScreen") {
+            // Ставим на паузу остальное аудио (если есть)
+            document.querySelectorAll("audio").forEach(a => {
+                if (!a.paused) { a.dataset.pausedByShop = "1"; a.pause(); }
+            });
+            if (typeof bgm !== "undefined" && bgm && !bgm.paused) {
+                bgm.dataset.pausedByShop = "1";
+                bgm.pause();
+            }
+            window.shopBgmAudio.currentTime = 0;
+            window.shopBgmAudio.play().catch(e => console.log("Shop audio error:", e));
+        } else {
+            window.shopBgmAudio.pause();
+            window.shopBgmAudio.currentTime = 0;
+            document.querySelectorAll("audio").forEach(a => {
+                if (a.dataset.pausedByShop === "1") {
+                    delete a.dataset.pausedByShop;
+                    a.play().catch(() => {});
+                }
+            });
+            if (typeof bgm !== "undefined" && bgm && bgm.dataset.pausedByShop === "1") {
+                delete bgm.dataset.pausedByShop;
+                bgm.play().catch(() => {});
+            }
+        }
+    };
+})();
+</script>
+
 </body>
 </html>
