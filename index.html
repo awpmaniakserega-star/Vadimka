@@ -233,38 +233,9 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
 #btnJump { left: max(22px, env(safe-area-inset-left)) !important; bottom: max(18px, env(safe-area-inset-bottom)) !important; }
 #btnMoney { right: max(22px, env(safe-area-inset-right)) !important; bottom: max(18px, env(safe-area-inset-bottom)) !important; }
 </style>
-
-<style id="shop-close-style">
-.shop-close-btn {
-  position: absolute;
-  top: max(14px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
-  z-index: 9999;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  background: rgba(20, 20, 20, 0.78);
-  color: #fff;
-  font-size: 22px;
-  font-weight: bold;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
-  transition: transform 0.1s ease, background 0.1s ease;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-.shop-close-btn:active {
-  transform: scale(0.84);
-  background: rgba(220, 40, 40, 0.92);
-}
-</style>
 </head>
 <body>
+<div id="fs-lock-overlay" style="position:fixed;inset:0;z-index:999999;background:rgba(10,10,15,0.96);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;color:#fff;font-family:sans-serif;touch-action:manipulation;"><h2 style="margin:0 0 12px;font-size:26px;color:#ffcc00;text-transform:uppercase;">Румынский Раннер</h2><p style="margin:0 0 28px;font-size:16px;color:#ccc;max-width:340px;line-height:1.4;">Игра запускается только в полноэкранном режиме.</p><button id="fs-enter-btn" style="padding:16px 36px;font-size:18px;font-weight:bold;color:#111;background:linear-gradient(180deg,#ffd700 0%,#ffaa00 100%);border:none;border-radius:12px;box-shadow:0 6px 20px rgba(255,170,0,0.4);cursor:pointer;text-transform:uppercase;">Открыть на весь экран</button></div>
 
 <div id="rotateNotice">
   <div>
@@ -326,7 +297,6 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
 
 <!-- МАГАЗИН -->
 <div id="shopScreen" class="overlay-screen hidden">
-  <button id="btnShopClose" class="shop-close-btn" onclick="openScreen('mainMenu')" aria-label="Закрыть магазин">✕</button>
   <div class="game-title" style="font-size:26px;">🛒 МАГАЗИН</div>
   <div class="game-subtitle">Ассортимент появится позже</div>
   <div class="shop-empty-box">
@@ -2771,5 +2741,6 @@ window.addEventListener('keydown', function(e) {
   }
 }, { passive: false });
 </script>
+<script>(function(){const o=document.getElementById("fs-lock-overlay"),b=document.getElementById("fs-enter-btn"),i=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);let u=false;function c(){return i?u:!!(document.fullscreenElement||document.webkitFullscreenElement||document.msFullscreenElement)}function up(){if(c()){o.style.display="none";window.dispatchEvent(new Event("resize"))}else{o.style.display="flex"}}async function go(){const e=document.documentElement;try{if(e.requestFullscreen)await e.requestFullscreen();else if(e.webkitRequestFullscreen)await e.webkitRequestFullscreen();else u=true}catch(err){u=true}window.scrollTo(0,1);up()}b.addEventListener("pointerdown",e=>{e.preventDefault();go()});["fullscreenchange","webkitfullscreenchange","MSFullscreenChange"].forEach(ev=>document.addEventListener(ev,up));up()})();</script>
 </body>
 </html>
