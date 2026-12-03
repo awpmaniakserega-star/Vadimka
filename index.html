@@ -239,8 +239,9 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
 <!-- Единый блок управления звуком и музыкой магазина -->
 <div id="global-sound-ctrl" style="
     position: fixed;
-    top: 12px;
-    right: 12px;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 99990;
     display: flex;
     align-items: center;
@@ -2898,95 +2899,52 @@ window.addEventListener('keydown', function(e) {
 <script>
 (function() {
     const BRANDS = ["lacoste", "gucci", "versace"];
-    const VIEWS = ["front", "side_r", "back", "side_l"];
-    const GLOW = {
-        lacoste: "rgba(46, 204, 113, 0.85)",
-        gucci:   "rgba(255, 212, 59, 0.9)",
-        versace: "rgba(255, 146, 43, 0.9)"
-    };
     window.bag3dSprites = {};
     BRANDS.forEach(b => {
-        window.bag3dSprites[b] = {};
-        VIEWS.forEach(v => {
-            const img = new Image();
-            img.src = `sprites/bags/${b}_${v}.png`;
-            window.bag3dSprites[b][v] = img;
-        });
+        const f = new Image(); f.src = `sprites/bags/${b}_front.png`;
+        const bk = new Image(); bk.src = `sprites/bags/${b}_back.png`;
+        window.bag3dSprites[b] = { front: f, back: bk };
     });
 
     window.draw3dFloatingBag = function(ctx, item, sx, sy) {
         const brand = (item.brand || "lacoste").toLowerCase();
         const sprites = window.bag3dSprites[brand];
         if (!sprites || !sprites.front || !sprites.front.complete || !sprites.front.naturalWidth) {
-            return false; // Фоллбэк если картинка еще грузится
+            return false;
         }
 
         const t = performance.now() * 0.001;
-        const phase = (item.x || 0) * 0.03;
+        const phase = (item.x || 0) * 0.02;
 
-        // Плавное парение (левитация) вверх-вниз и легкий наклон
-        const floatY = Math.sin(t * 3.2 + phase) * 6.5;
-        const tilt = Math.sin(t * 2.1 + phase) * 0.09;
+        // Мягкое, плавное парение над платформой (не задевает пол и мостики)
+        const floatY = Math.sin(t * 2.6 + phase) * 3.5;
 
-        // Угол 3D-вращения от 0 до 2*PI
-        const angle = (t * 2.4 + phase) % (Math.PI * 2);
-        const norm = angle / (Math.PI * 2); // 0..1
+        // Плавное 3D-вращение вокруг вертикальной оси (без резких скачков)
+        const angle = (t * 2.0 + phase) % (Math.PI * 2);
+        const cosA = Math.cos(angle);
+        // Минимальная ширина 0.22 при повороте боком, чтобы сумка не исчезала в полоску
+        const scaleX = (cosA >= 0 ? 1 : -1) * (0.22 + 0.78 * Math.abs(cosA));
+        const img = (cosA >= 0 || !sprites.back.complete || !sprites.back.naturalWidth)
+            ? sprites.front
+            : sprites.back;
 
-        // Выбор ракурса по углу поворота и расчет перспективного сжатия по X
-        let view = "front";
-        let localScaleX = 1;
-        if (norm < 0.16 || norm >= 0.84) {
-            view = "front";
-            localScaleX = 0.78 + 0.22 * Math.abs(Math.cos(angle));
-        } else if (norm < 0.34) {
-            view = "side_r";
-            localScaleX = 0.72 + 0.28 * Math.abs(Math.sin(angle));
-        } else if (norm < 0.66) {
-            view = "back";
-            localScaleX = 0.78 + 0.22 * Math.abs(Math.cos(angle));
-        } else {
-            view = "side_l";
-            localScaleX = 0.72 + 0.28 * Math.abs(Math.sin(angle));
-        }
-
-        const img = (sprites[view] && sprites[view].complete && sprites[view].naturalWidth) ? sprites[view] : sprites.front;
-
-        // Размер сумочки на трассе (чуть крупнее и заметнее старых прямоугольников)
-        const size = 54;
+        // Компактный размер, идеально подходящий под высоту прохода и мостиков
+        const size = 38;
         const cx = sx + 18;
-        const cy = sy + 18 + floatY;
+        const cy = sy + 12 + floatY;
 
         ctx.save();
 
-        // Мягкая тень снизу, реагирующая на высоту парения
-        const shadowScale = 1 - (floatY + 6.5) / 26;
-        ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+        // Аккуратная полупрозрачная тень на уровне платформы
+        const shadowScale = 0.85 - (floatY / 25);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
         ctx.beginPath();
-        ctx.ellipse(cx, sy + 44, 16 * shadowScale, 4.5 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, sy + 32, 12 * shadowScale, 3 * shadowScale, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Перенос в центр сумки, наклон и 3D-сжатие по X
         ctx.translate(cx, cy);
-        ctx.rotate(tilt);
-        ctx.scale(localScaleX, 1);
-
-        // Фирменное неоново-золотое свечение
-        ctx.shadowColor = GLOW[brand] || "#ffd43b";
-        ctx.shadowBlur = 14 + Math.sin(t * 5 + phase) * 4;
-
+        ctx.scale(Math.abs(scaleX), 1);
         ctx.drawImage(img, -size / 2, -size / 2, size, size);
-
-        // Вращающийся золотистый блик при прохождении фронта
-        if (view === "front") {
-            const shine = Math.max(0, Math.cos(angle * 2));
-            if (shine > 0.6) {
-                ctx.globalAlpha = (shine - 0.6) * 1.4;
-                ctx.fillStyle = "#fff9db";
-                ctx.beginPath();
-                ctx.arc(-6, -8, 3.2, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
 
         ctx.restore();
         return true;
