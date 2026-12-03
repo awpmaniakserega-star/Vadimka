@@ -235,6 +235,145 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
 </style>
 </head>
 <body>
+
+<!-- Виджет громкости и отключения звука -->
+<div id="global-sound-ctrl" style="
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 99990;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1.5px solid rgba(255, 215, 0, 0.45);
+    border-radius: 999px;
+    padding: 6px 12px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    touch-action: manipulation;
+    user-select: none;
+">
+    <button id="sound-mute-btn" type="button" title="Вкл/Выкл звук" style="
+        background: none;
+        border: none;
+        color: #ffd700;
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+        padding: 2px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    ">🔊</button>
+    <input id="sound-vol-slider" type="range" min="0" max="100" value="70" style="
+        width: 78px;
+        height: 6px;
+        accent-color: #ffd700;
+        cursor: pointer;
+        margin: 0;
+    ">
+</div>
+
+<script>
+(function() {
+    // 1. Перехват всех new Audio() для централизованного контроля громкости
+    const trackedAudios = new Set();
+    const OrigAudio = window.Audio;
+    window.Audio = function(src) {
+        const a = new OrigAudio(src);
+        a._baseVolume = 0.65;
+        trackedAudios.add(a);
+        applyAudioState(a);
+        return a;
+    };
+    window.Audio.prototype = OrigAudio.prototype;
+
+    // 2. Перехват Web Audio API (AudioContext.destination) для синтезированных SFX
+    const trackedGains = new Set();
+    const OrigAudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (OrigAudioCtx && !OrigAudioCtx._patchedForVolume) {
+        const origCreateGain = OrigAudioCtx.prototype.createGain;
+        // Оборачиваем connect всех узлов к destination через общий masterGain
+        const origConnect = AudioNode.prototype.connect;
+        AudioNode.prototype.connect = function(dest, ...args) {
+            if (dest && this.context && dest === this.context.destination) {
+                if (!this.context._masterGain) {
+                    const mg = origCreateGain.call(this.context);
+                    mg.gain.value = getEffectiveVolume();
+                    origConnect.call(mg, this.context.destination);
+                    this.context._masterGain = mg;
+                    trackedGains.add(mg);
+                }
+                return origConnect.call(this, this.context._masterGain, ...args);
+            }
+            return origConnect.call(this, dest, ...args);
+        };
+        OrigAudioCtx._patchedForVolume = true;
+    }
+
+    // Загрузка сохраненных настроек
+    let savedVol = parseInt(localStorage.getItem("rr_master_vol"), 10);
+    if (isNaN(savedVol)) savedVol = 70;
+    let isMuted = localStorage.getItem("rr_master_muted") === "1";
+
+    const muteBtn = document.getElementById("sound-mute-btn");
+    const slider = document.getElementById("sound-vol-slider");
+    slider.value = isMuted ? 0 : savedVol;
+
+    function getEffectiveVolume() {
+        return isMuted ? 0 : (savedVol / 100);
+    }
+
+    function applyAudioState(a) {
+        const eff = getEffectiveVolume();
+        a.muted = isMuted || eff === 0;
+        a.volume = Math.min(1, Math.max(0, eff));
+    }
+
+    function updateAllSounds() {
+        const eff = getEffectiveVolume();
+        muteBtn.textContent = (isMuted || eff === 0) ? "🔇" : (eff < 0.45 ? "🔉" : "🔊");
+
+        // Обновляем все HTMLAudioElement
+        document.querySelectorAll("audio").forEach(applyAudioState);
+        trackedAudios.forEach(applyAudioState);
+        if (window.shopBgmAudio) applyAudioState(window.shopBgmAudio);
+
+        // Обновляем все Web Audio masterGain
+        trackedGains.forEach(g => {
+            try { g.gain.value = eff; } catch (e) {}
+        });
+
+        localStorage.setItem("rr_master_vol", String(savedVol));
+        localStorage.setItem("rr_master_muted", isMuted ? "1" : "0");
+    }
+
+    // Останавливаем всплытие касаний, чтобы ползунок не вызывал прыжок/бросок в игре
+    const ctrlBox = document.getElementById("global-sound-ctrl");
+    ["pointerdown", "touchstart", "mousedown", "click"].forEach(evt => {
+        ctrlBox.addEventListener(evt, e => e.stopPropagation());
+    });
+
+    muteBtn.addEventListener("click", () => {
+        isMuted = !isMuted;
+        if (!isMuted && savedVol === 0) savedVol = 50;
+        slider.value = isMuted ? 0 : savedVol;
+        updateAllSounds();
+    });
+
+    slider.addEventListener("input", () => {
+        const val = parseInt(slider.value, 10);
+        savedVol = val;
+        isMuted = (val === 0);
+        updateAllSounds();
+    });
+
+    // Применяем сразу при загрузке
+    updateAllSounds();
+})();
+</script>
+
 <div id="fs-lock-overlay" style="position:fixed;inset:0;z-index:999999;background:rgba(10,10,15,0.96);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;color:#fff;font-family:sans-serif;touch-action:manipulation;"><h2 style="margin:0 0 12px;font-size:26px;color:#ffcc00;text-transform:uppercase;">Румынский Раннер</h2><p style="margin:0 0 28px;font-size:16px;color:#ccc;max-width:340px;line-height:1.4;">Игра запускается только в полноэкранном режиме.</p><button id="fs-enter-btn" style="padding:16px 36px;font-size:18px;font-weight:bold;color:#111;background:linear-gradient(180deg,#ffd700 0%,#ffaa00 100%);border:none;border-radius:12px;box-shadow:0 6px 20px rgba(255,170,0,0.4);cursor:pointer;text-transform:uppercase;">Открыть на весь экран</button></div>
 
 <div id="rotateNotice">
