@@ -536,6 +536,17 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
   }
 </style>
 
+
+<style id="rsCleanOldHudAndKeys">
+  /* Скрываем старые элементы раннера (иконки денег/стрелочек/сердечек/старый HUD) */
+  #hud, #topHud, .hud, .top-hud, #coinsDisplay, #moneyDisplay, #cashDisplay,
+  #livesDisplay, #hpDisplay, #jumpBtn, #btnJump, #attackBtn, #btnAttack,
+  #actionBtn, #btnAction, .jump-btn, .attack-btn, .action-btn, .mobile-controls {
+    display: none !important;
+    pointer-events: none !important;
+  }
+</style>
+
 </head>
 <body>
 
@@ -1669,10 +1680,10 @@ function addFloatingText(x, y, text, color) {
 
 function updateHUD() {
   const prof = getActiveProfile();
-  document.getElementById('heartsDisplay').textContent = '❤️'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, player.maxHp - player.hp));
-  document.getElementById('ammoDisplay').textContent = player.ammo;
-  document.getElementById('hudProfileName').textContent = `👤 ${prof.name}`;
-  document.getElementById('brandsDisplay').textContent =
+  try { document.getElementById('heartsDisplay').textContent = '❤️'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, player.maxHp - player.hp)); } catch (_err) {}
+  try { document.getElementById('ammoDisplay').textContent = player.ammo; } catch (_err) {}
+  try { document.getElementById('hudProfileName').textContent = `👤 ${prof.name}`; } catch (_err) {}
+  try { document.getElementById('brandsDisplay').textContent = } catch (_err) {}
     `🐊 Lacoste: ${player.stats.lacoste} | 👑 Versace: ${player.stats.versace} | 👜 Gucci: ${player.stats.gucci}`;
   const pct = Math.min(100, Math.round((player.x / princess.x) * 100));
   document.getElementById('progressBar').style.width = pct + '%';

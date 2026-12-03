@@ -2,19 +2,28 @@
   const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   const saved = JSON.parse(localStorage.getItem('rs_controls_v1') || '{}');
   window.RS_STATE = window.RS_STATE || {
-    level: 1, hp: 20, maxHp: 20, exp: 0, expToNext: 100, facing: 1, atkCd: 0,
+    level: 1, hp: 20, maxHp: 20, exp: 0, expToNext: 100, facing: 1, atkCd: 0, paused: false,
     controls: { mode: saved.mode || 'auto', pcAttackKey: saved.pcAttackKey || 'Mouse0' },
     input: { left: false, right: false }
   };
 
-  // Скрываем старые кнопки управления раннера по тексту ("ПРЫЖОК", "ДЕЙСТВИЕ")
-  function hideLegacyControls() {
-    document.querySelectorAll('button, div').forEach(el => {
+  // Скрываем старые элементы управления и старые иконки в левом углу
+  function hideLegacyUi() {
+    document.querySelectorAll('button, div, span').forEach(el => {
       if (el.id && el.id.startsWith('rs')) return;
       const t = (el.textContent || '').trim().toUpperCase();
       if ((t === 'ПРЫЖОК' || t === 'ДЕЙСТВИЕ' || t === 'АТАКА') && el.children.length === 0) {
         el.style.display = 'none';
         el.style.pointerEvents = 'none';
+      }
+      // Прячем старые иконки/счетчики в левом верхнем углу вне нашего #rsHud
+      const r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      if (r && r.left < 240 && r.top < 110 && r.width > 0 && r.height > 0 && r.width < 180) {
+        if (!el.closest('#rsHud') && (el.tagName === 'IMG' || el.tagName === 'SVG' || el.children.length === 0)) {
+          if (t.includes('ИГРОК') || t === '' || t === '▲' || t === '💰' || t === '💵' || t === '❤' || t === '♥') {
+            el.style.display = 'none';
+          }
+        }
       }
     });
   }
@@ -22,7 +31,7 @@
   const style = document.createElement('style');
   style.textContent = `
     #bagStats,#bagsPanel,#scoreBox,.bag-counter,[id*="bagStat"],[id*="lootStat"]{display:none!important}
-    #rsHud{position:fixed;top:12px;left:12px;z-index:9500;background:rgba(14,17,26,.88);border:2px solid #fc0;border-radius:14px;padding:8px 14px;color:#fff;font-family:sans-serif;min-width:190px;display:none;pointer-events:auto}
+    #rsHud{position:fixed;top:12px;left:12px;z-index:9500;background:rgba(14,17,26,.92);border:2px solid #fc0;border-radius:14px;padding:8px 14px;color:#fff;font-family:sans-serif;min-width:190px;display:none;pointer-events:auto}
     #rsHudTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:13px;margin-bottom:6px;color:#fc0}
     #rsHudFsBtn{width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,204,0,.6);background:rgba(255,255,255,.1);padding:4px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
     #rsHudFsBtn img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
@@ -30,6 +39,15 @@
     .rs-bg{width:100%;height:8px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden}
     #rsHpFill{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#22c55e)}
     #rsExpFill{height:100%;width:0%;background:linear-gradient(90deg,#3b82f6,#a855f7)}
+    #rsPauseBtn{position:fixed;top:12px;right:12px;z-index:9500;background:rgba(14,17,26,.9);border:2px solid #fc0;border-radius:12px;padding:8px 13px;color:#fc0;font-family:sans-serif;font-weight:800;font-size:13px;cursor:pointer;display:none;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+    #rsPauseBtn:active{transform:scale(.96)}
+    #rsPauseModal{position:fixed;inset:0;z-index:9990;background:rgba(8,10,16,.82);display:none;align-items:center;justify-content:center;font-family:sans-serif}
+    #rsPauseBox{background:#151924;border:2px solid #fc0;border-radius:18px;padding:22px 26px;min-width:260px;max-width:88vw;text-align:center;color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.65)}
+    #rsPauseBox h3{margin:0 0 16px;color:#fc0;font-size:20px}
+    .rs-pbtn{display:block;width:100%;margin-bottom:10px;padding:11px 16px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;border:none}
+    .rs-pbtn:last-child{margin-bottom:0}
+    #rsResumeBtn{background:#22c55e;color:#0b1118}
+    #rsMenuBtn{background:#fc0;color:#111}
     #rsTouch{position:fixed;inset:0;z-index:9400;pointer-events:none;display:none}
     .rs-zl{position:absolute;bottom:20px;left:20px;pointer-events:auto;display:flex;gap:12px}
     .rs-zr{position:absolute;bottom:20px;right:20px;pointer-events:auto;display:flex;gap:14px;align-items:center}
@@ -50,10 +68,72 @@
   hud.innerHTML = '<div id="rsHudTop"><span>RUMANIASWAGGER</span><span id="rsLvl">LVL 1</span><button type="button" id="rsHudFsBtn" title="Экран"><img src="sprites/fullscreen_icon.png" alt="FS"></button></div><div class="rs-lbl"><span>HP</span><span id="rsHpT">20 / 20</span></div><div class="rs-bg"><div id="rsHpFill"></div></div><div class="rs-lbl"><span>EXP</span><span id="rsExpT">0 / 100</span></div><div class="rs-bg"><div id="rsExpFill"></div></div>';
   document.body.appendChild(hud);
 
+  const pauseBtn = document.createElement('button');
+  pauseBtn.type = 'button';
+  pauseBtn.id = 'rsPauseBtn';
+  pauseBtn.innerHTML = '<span>⏸ ПАУЗА</span>';
+  document.body.appendChild(pauseBtn);
+
+  const pauseModal = document.createElement('div');
+  pauseModal.id = 'rsPauseModal';
+  pauseModal.innerHTML = '<div id="rsPauseBox"><h3>⏸ ПАУЗА</h3><button type="button" class="rs-pbtn" id="rsResumeBtn">▶ ПРОДОЛЖИТЬ</button><button type="button" class="rs-pbtn" id="rsMenuBtn">🏠 В ГЛАВНОЕ МЕНЮ</button></div>';
+  document.body.appendChild(pauseModal);
+
   const touch = document.createElement('div');
   touch.id = 'rsTouch';
   touch.innerHTML = '<div class="rs-zl" id="rsZl"></div><div class="rs-zr"><div class="rs-btn" id="rsJmp">▲</div><div class="rs-btn rs-atk" id="rsAtk">⚔️</div></div>';
   document.body.appendChild(touch);
+
+  // Позиционируем кнопку ПАУЗА рядом со счётчиком очков в правом верхнем углу
+  function positionPauseButton() {
+    const scoreCandidate = Array.from(document.querySelectorAll('div, span, button')).find(el => {
+      if (el.id && el.id.startsWith('rs')) return false;
+      const t = (el.textContent || '').trim();
+      if (!t.includes('Очки') && !t.includes('Заряды')) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 40 && r.top < 110 && r.left > window.innerWidth * 0.45;
+    });
+    if (scoreCandidate) {
+      const r = scoreCandidate.getBoundingClientRect();
+      pauseBtn.style.top = Math.max(8, Math.round(r.top)) + 'px';
+      pauseBtn.style.right = Math.max(10, Math.round(window.innerWidth - r.left + 10)) + 'px';
+      pauseBtn.style.left = 'auto';
+    } else {
+      pauseBtn.style.top = '12px';
+      pauseBtn.style.right = '14px';
+      pauseBtn.style.left = 'auto';
+    }
+  }
+
+  function setPaused(val) {
+    window.RS_STATE.paused = val;
+    pauseModal.style.display = val ? 'flex' : 'none';
+    if (typeof window.isPaused !== 'undefined') window.isPaused = val;
+    if (typeof window.gamePaused !== 'undefined') window.gamePaused = val;
+  }
+
+  function goToMainMenu() {
+    setPaused(false);
+    if (typeof window.showMainMenu === 'function') {
+      window.showMainMenu();
+    } else if (typeof window.backToMenu === 'function') {
+      window.backToMenu();
+    } else {
+      const menu = document.getElementById('mainMenu');
+      if (menu) {
+        menu.style.display = 'flex';
+        menu.classList.remove('hidden');
+      }
+      if (typeof window.gameRunning !== 'undefined') window.gameRunning = false;
+    }
+  }
+
+  pauseBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setPaused(!window.RS_STATE.paused);
+  });
+  document.getElementById('rsResumeBtn').addEventListener('click', () => setPaused(false));
+  document.getElementById('rsMenuBtn').addEventListener('click', goToMainMenu);
 
   document.getElementById('rsHudFsBtn').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -91,12 +171,14 @@
   };
 
   function jump() {
+    if (window.RS_STATE.paused) return;
     if (typeof window.jump === 'function') window.jump();
     else if (typeof window.doJump === 'function') window.doJump();
     else window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' }));
   }
 
   function attack() {
+    if (window.RS_STATE.paused) return;
     const s = window.RS_STATE;
     if (s.atkCd > 0) return;
     s.atkCd = 18;
@@ -153,6 +235,7 @@
   }
 
   window.addEventListener('keydown', e => {
+    if (e.code === 'Escape') setPaused(!window.RS_STATE.paused);
     if (e.code === 'KeyA' || e.code === 'ArrowLeft') window.RS_STATE.input.left = true;
     if (e.code === 'KeyD' || e.code === 'ArrowRight') window.RS_STATE.input.right = true;
     if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') jump();
@@ -173,33 +256,39 @@
 
   renderTouch();
   window.rsUpdateHud();
-  hideLegacyControls();
+  hideLegacyUi();
   setInterval(injectSettings, 700);
 
   function loop() {
     const s = window.RS_STATE;
     if (s.atkCd > 0) s.atkCd--;
-    hideLegacyControls();
-    if (Array.isArray(s.pits)) s.pits.length = 0;
-    if (Array.isArray(s.enemies)) {
-      for (let i = s.enemies.length - 1; i >= 0; i--) {
-        const en = s.enemies[i];
-        const k = String(en.type || en.kind || en.name || '').toLowerCase();
-        if (k && !k.includes('pigeon') && !k.includes('seagull') && !k.includes('bird')) s.enemies.splice(i, 1);
+    hideLegacyUi();
+    positionPauseButton();
+
+    if (!s.paused) {
+      if (Array.isArray(s.pits)) s.pits.length = 0;
+      if (Array.isArray(s.enemies)) {
+        for (let i = s.enemies.length - 1; i >= 0; i--) {
+          const en = s.enemies[i];
+          const k = String(en.type || en.kind || en.name || '').toLowerCase();
+          if (k && !k.includes('pigeon') && !k.includes('seagull') && !k.includes('bird')) s.enemies.splice(i, 1);
+        }
+      }
+      const p = s.player || window.player;
+      if (p && typeof p === 'object') {
+        if (s.input.left) { p.vx = -5.2; p.x = (p.x || 0) - 5.2; p.facing = -1; s.facing = -1; }
+        else if (s.input.right) { p.vx = 5.2; p.x = (p.x || 0) + 5.2; p.facing = 1; s.facing = 1; }
+        else { p.vx = 0; }
       }
     }
-    const p = s.player || window.player;
-    if (p && typeof p === 'object') {
-      if (s.input.left) { p.vx = -5.2; p.x = (p.x || 0) - 5.2; p.facing = -1; s.facing = -1; }
-      else if (s.input.right) { p.vx = 5.2; p.x = (p.x || 0) + 5.2; p.facing = 1; s.facing = 1; }
-      else { p.vx = 0; }
-    }
+
     const menu = document.getElementById('mainMenu');
     const inMenu = menu && getComputedStyle(menu).display !== 'none';
     const mode = s.controls.mode;
     const showT = (mode === 'joystick' || mode === 'arrows') || (mode === 'auto' && isTouch);
     hud.style.display = inMenu ? 'none' : 'block';
-    touch.style.display = (showT && !inMenu) ? 'block' : 'none';
+    pauseBtn.style.display = inMenu ? 'none' : 'inline-flex';
+    touch.style.display = (showT && !inMenu && !s.paused) ? 'block' : 'none';
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
