@@ -108,7 +108,7 @@
       <button class="btn secondary" id="closeShop" style="padding:6px 12px;font-size:13px;">Назад</button>
     </div>
     <div class="shop-scene">
-      <img id="keeperSprite" src="sprites/keeper/frame_0.png?v=clean4" alt="Продавец" onerror="this.src='shop_keeper.png'" />
+      <img id="keeperSprite" src="sprites/keeper/frame_0.png?v=keeper_src1" alt="Продавец" onerror="this.src='shop_keeper.png'" />
       <img id="shopCounter" src="sprites/shop_table_clean.png?v=clean3" alt="Столик" onerror="this.src='shop_table.jpg'" />
     </div>
     <div class="empty-slots">
@@ -156,7 +156,7 @@
   const seagullWalk = [1,2,3,4].map(i => loadImg(`seagull/walk_${i}.png`));
   const seagullFly = [1,2,3].map(i => loadImg(`seagull/fly_${i}.png`));
   const heroFrames = [1,2,3,4,5,6].map(i => loadImg(`sprites/hero3d/frames/run_${i}.png`));
-  const keeperFrames = [0,1,2,3].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=clean4`));
+  const keeperFrames = [0,1,2,3].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=keeper_src1`));
   // Последовательность кадров продавца (можно менять порядок индексов под цифры/буквы на спрайте)
   const keeperSequence = [0, 1, 2, 3, 4, 5];
 
