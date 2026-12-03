@@ -1300,10 +1300,10 @@ function resetLevel() {
         const py = groundY - (110 + Math.random() * 60);
         platforms.push({ x, y: py, w: pw, h: 20 });
         const b = brands[Math.floor(Math.random() * brands.length)];
-        items.push({ x: x + pw / 2 - 18, y: py - 42, w: 36, h: 36, brand: b, isWallet: Math.random() > 0.5, collected: false });
+        items.push({ x: x + pw / 2 - 18, y: py - 42, w: 36, h: 36, brand: b, isWallet: false, collected: false });
       }
       const b2 = brands[Math.floor(Math.random() * brands.length)];
-      items.push({ x: x + 210, y: groundY - 40, w: 36, h: 36, brand: b2, isWallet: Math.random() > 0.5, collected: false });
+      items.push({ x: x + 210, y: groundY - 40, w: 36, h: 36, brand: b2, isWallet: false, collected: false });
     }
   }
 
@@ -1601,7 +1601,7 @@ function drawBrandItem(item) {
   const sx = item.x - cameraX;
   const sy = item.y;
 
-  if (!item.isWallet && window.draw3dFloatingBag && window.draw3dFloatingBag(ctx, item, sx, sy)) return;
+  if (window.draw3dFloatingBag && window.draw3dFloatingBag(ctx, item, sx, sy)) return;
     ctx.save();
   const bx = sx;
   const by = item.isWallet ? sy + 8 : sy + 10;
