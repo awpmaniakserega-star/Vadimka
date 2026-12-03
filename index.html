@@ -3997,5 +3997,190 @@ setInterval(function() {
 })();
 </script>
 
+
+<!-- FS_FIX_V2_START -->
+<style>
+  /* Скрываем любые старые оверлеи принудительного фуллскрина */
+  #fsLockOverlay, #fullscreenOverlay, #forceFullscreen, .force-fullscreen-overlay, [id*="fsOverlay"], [id*="fullscreenLock"] {
+    display: none !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+  }
+  /* Единый ровный контейнер для кнопки Старт и кнопки Полного экрана */
+  .rr-start-row {
+    display: inline-flex !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    vertical-align: middle !important;
+  }
+  #rrFullscreenBtn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    aspect-ratio: 1 / 1 !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+    flex-shrink: 0 !important;
+  }
+  #rrFullscreenBtn img {
+    width: 58% !important;
+    height: 58% !important;
+    object-fit: contain !important;
+    pointer-events: none !important;
+    display: block !important;
+  }
+  /* Фолбэк для iPhone / Safari, где системный requestFullscreen блокируется */
+  html.rr-pseudo-fs, body.rr-pseudo-fs {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+</style>
+<script>
+(function() {
+  // 1. Отключаем любые принудительные проверки/блокировки фуллскрина
+  window.requireFullscreen = false;
+  window.forceFullscreen = false;
+
+  function unlockScreen() {
+    document.querySelectorAll('div, section').forEach(el => {
+      const txt = (el.innerText || '').toLowerCase();
+      if (el.id !== 'rrFullscreenBtn' && el.children.length <= 4 &&
+          (txt.includes('полный экран') || txt.includes('полноэкран') || txt.includes('fullscreen')) &&
+          getComputedStyle(el).position === 'fixed' && el.offsetWidth > window.innerWidth * 0.7) {
+        el.style.display = 'none';
+      }
+    });
+  }
+
+  // 2. 100% рабочий переключатель полного экрана для ПК, Android и iPhone
+  window.toggleGameFullscreen = async function(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    const doc = document;
+    const el = doc.documentElement;
+    const isNativeFs = !!(doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement || doc.msFullscreenElement);
+    const isPseudoFs = el.classList.contains('rr-pseudo-fs');
+
+    if (isNativeFs) {
+      try {
+        if (doc.exitFullscreen) await doc.exitFullscreen();
+        else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+        else if (doc.msExitFullscreen) await doc.msExitFullscreen();
+      } catch (err) {}
+      el.classList.remove('rr-pseudo-fs');
+      doc.body.classList.remove('rr-pseudo-fs');
+      window.dispatchEvent(new Event('resize'));
+      return;
+    }
+
+    if (isPseudoFs) {
+      el.classList.remove('rr-pseudo-fs');
+      doc.body.classList.remove('rr-pseudo-fs');
+      window.dispatchEvent(new Event('resize'));
+      return;
+    }
+
+    // Пробуем нативный Fullscreen API (ПК + Android Chrome/MIUI)
+    const reqFs = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+    if (reqFs) {
+      try {
+        await reqFs.call(el, { navigationUI: 'hide' });
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+        window.dispatchEvent(new Event('resize'));
+        return;
+      } catch (err) {
+        // Если браузер отклонил (например, iOS / встроенный WebView) — включаем псевдо-фуллскрин
+      }
+    }
+
+    // Псевдо-фуллскрин для iPhone / Safari
+    el.classList.add('rr-pseudo-fs');
+    doc.body.classList.add('rr-pseudo-fs');
+    window.scrollTo(0, 1);
+    window.dispatchEvent(new Event('resize'));
+  };
+
+  // 3. Находим кнопку Старт и выравниваем кнопку фуллскрина строго по её границам
+  function setupFullscreenButton() {
+    unlockScreen();
+    const buttons = Array.from(document.querySelectorAll('button, a, div[role="button"]'));
+    const startBtn = buttons.find(b => {
+      const t = (b.innerText || b.textContent || '').trim().toLowerCase();
+      return t === 'старт' || t === 'start' || t === 'играть' || (b.id && b.id.toLowerCase().includes('start'));
+    });
+
+    if (!startBtn) return;
+
+    // Ищем существующую кнопку фуллскрина или создаем новую
+    let fsBtn = document.getElementById('rrFullscreenBtn') || buttons.find(b =>
+      b !== startBtn && ((b.id && b.id.toLowerCase().includes('full')) ||
+      (b.getAttribute('onclick') || '').toLowerCase().includes('full'))
+    );
+
+    if (!fsBtn) {
+      fsBtn = document.createElement('button');
+      fsBtn.type = 'button';
+    }
+    fsBtn.id = 'rrFullscreenBtn';
+    fsBtn.title = 'На весь экран';
+    fsBtn.innerHTML = '<img src="sprites/fullscreen_icon.png?v=1" alt="Fullscreen">';
+    fsBtn.onclick = window.toggleGameFullscreen;
+
+    // Копируем визуальный стиль (рамку, фон, скругление, тень) у кнопки Старт
+    const cs = getComputedStyle(startBtn);
+    fsBtn.style.background = cs.background;
+    fsBtn.style.backgroundColor = cs.backgroundColor;
+    fsBtn.style.border = cs.border;
+    fsBtn.style.borderRadius = cs.borderRadius;
+    fsBtn.style.boxShadow = cs.boxShadow;
+
+    // Оборачиваем Старт и Фуллскрин в единый ровный ряд, если еще не обернуты
+    if (!startBtn.parentElement.classList.contains('rr-start-row')) {
+      const row = document.createElement('div');
+      row.className = 'rr-start-row';
+      startBtn.parentNode.insertBefore(row, startBtn);
+      row.appendChild(startBtn);
+      row.appendChild(fsBtn);
+    } else if (fsBtn.parentElement !== startBtn.parentElement) {
+      startBtn.parentElement.appendChild(fsBtn);
+    }
+
+    // Выравниваем высоту и ширину строго по высоте кнопки Старт
+    const syncSize = () => {
+      const rect = startBtn.getBoundingClientRect();
+      if (rect.height > 10) {
+        fsBtn.style.height = rect.height + 'px';
+        fsBtn.style.width = rect.height + 'px';
+      }
+    };
+    syncSize();
+    setTimeout(syncSize, 150);
+    window.addEventListener('resize', syncSize);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupFullscreenButton);
+  } else {
+    setupFullscreenButton();
+  }
+  setTimeout(setupFullscreenButton, 400);
+})();
+</script>
+<!-- FS_FIX_V2_END -->
+
 </body>
 </html>
