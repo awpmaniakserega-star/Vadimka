@@ -609,7 +609,7 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
   </div>
   <div class="hud-right">
     <div class="ammo-count">💵 Заряды (Очки): <span id="ammoDisplay">40</span></div>
-    <div class="brands-row" id="brandsDisplay">🐊 Lacoste: 0 | 👑 Versace: 0 | 👜 Gucci: 0</div>
+<!-- brandsDisplay removed -->
     <button class="btn-fullscreen-sm" id="hudFsBtn" onclick="toggleFullscreenMode()">⛶ Полный экран</button>
   </div>
 </div>
@@ -733,7 +733,7 @@ function renderProfilesList() {
     const doneCount = (p.completedLevels || []).length;
     info.innerHTML = `
       <div class="profile-name">${isAct ? '⭐ ' : ''}${escapeHtml(p.name)}</div>
-      <div class="profile-meta">💵 Очки: <b>${p.ammo}</b> • Уровней пройдено: <b>${doneCount}/3</b> • 🐊${p.stats.lacoste} 👑${p.stats.versace} 👜${p.stats.gucci}</div>
+<div class="profile-meta">💵 Очки: <b>${p.ammo}</b> • Уровней пройдено: <b>${doneCount}/3</b></div>
     `;
 
     const actions = document.createElement('div');
@@ -1470,7 +1470,7 @@ function resetLevel() {
     
   }
 
-  const brands = ['lacoste', 'versace', 'gucci'];
+  const brands = [];
   let platIdx = 0;
   let lastPlatEnd = 260;
   for (let baseX = 620; baseX < currentLevelCfg.length - 650; baseX += 700) {
@@ -1502,7 +1502,7 @@ function resetLevel() {
     }
   }
 
-  const enemyTypes = ['enemy3', 'enemy_pigeon', 'enemy4', 'enemy6', 'enemy_pigeon'];
+  const enemyTypes = ['enemy_pigeon'];
   let idx = 0;
   for (let x = 850; x < currentLevelCfg.length - 550; x += currentLevelCfg.enemyStep) {
     const type = enemyTypes[idx % enemyTypes.length];
@@ -1774,7 +1774,7 @@ function drawRomanianCity() {
 
     const bx = px - 18;
     const by = 99999;
-    const bw = p.bridgeW;
+    const bw = 0; /* bridge disabled */
     const bh = 20;
 
     ctx.fillStyle = '#4a2e17';
@@ -1784,7 +1784,7 @@ function drawRomanianCity() {
     ctx.fillStyle = '#6d4322';
     ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
     if (textures.bridge) {
-      ctx.fillStyle = textures.bridge;
+      /* bridge texture disabled */
       ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
     }
     ctx.strokeStyle = '#fbbf24';
@@ -1821,7 +1821,7 @@ function drawBrandItem(item) {
     ctx.stroke();
   }
 
-  if (item.brand === 'lacoste') {
+  if (false && item.brand === 'lacoste') {
     const g = ctx.createLinearGradient(bx, by, bx, by + bh);
     g.addColorStop(0, '#0d945e');
     g.addColorStop(1, '#044d30');
@@ -2024,7 +2024,7 @@ function gameLoop() {
   pits.forEach(p => {
     const bx = p.x - 18;
     const by = 99999;
-    const bw = p.bridgeW;
+    const bw = 0; /* bridge disabled */
     if (player.vy >= 0 &&
         player.x + player.w * 0.7 > bx &&
         player.x + player.w * 0.3 < bx + bw &&
@@ -2125,6 +2125,7 @@ function gameLoop() {
     }
 
     for (let j = 0; j < enemies.length; j++) {
+    if (typeof en !== 'undefined' && en && en.type && en.type !== 'enemy_pigeon') continue;
       const en = enemies[j];
       if (en.dead) continue;
       if (pr.x < en.x + en.w && pr.x + pr.w > en.x &&
@@ -2272,7 +2273,7 @@ function gameLoop() {
   drawRomanianCity();
 
   if (!window._bridgeFloatReady) {
-    window._bridgeFloatReady = true;
+    window._bridgeFloatReady = false;
     const rawBridge = new Image();
     rawBridge.src = 'sprites/bridge_float.png?v=' + Date.now();
     rawBridge.onload = () => {
@@ -3124,7 +3125,7 @@ window.addEventListener('keydown', function(e) {
 
 <script>
 (function() {
-    const BRANDS = ["lacoste", "gucci", "versace"];
+    const BRANDS = [];
     window.bag3dSprites = {};
     BRANDS.forEach(b => {
         const f = new Image();
@@ -3133,7 +3134,7 @@ window.addEventListener('keydown', function(e) {
     });
 
     window.draw3dFloatingBag = function(ctx, item, sx, sy) {
-        const brand = (item.brand || "lacoste").toLowerCase();
+        return; // bag draw disabled
         const sprites = window.bag3dSprites[brand];
         if (!sprites || !sprites.front || !sprites.front.complete || !sprites.front.naturalWidth) {
             return false;
@@ -3350,6 +3351,7 @@ window.addEventListener('keydown', function(e) {
     window.initSeagullsOnPlatforms = function(enemies, platforms, groundY) {
         if (!Array.isArray(enemies)) return;
         for (let i = enemies.length - 1; i >= 0; i--) {
+    if (typeof en !== 'undefined' && en && en.type && en.type !== 'enemy_pigeon') continue;
             if (enemies[i].isFlying || enemies[i].type === "enemy_pigeon") {
                 enemies.splice(i, 1);
             }
