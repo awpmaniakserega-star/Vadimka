@@ -2694,8 +2694,8 @@ async function toggleFullscreenMode() {
   }
 }
 
-document.addEventListener('fullscreenchange', updateFullscreenButtonLabels);
-document.addEventListener('webkitfullscreenchange', updateFullscreenButtonLabels);
+document?.addEventListener('fullscreenchange', updateFullscreenButtonLabels);
+document?.addEventListener('webkitfullscreenchange', updateFullscreenButtonLabels);
 
 if (typeof window.startFromMenu === 'function') {
   const _origStartFromMenu = window.startFromMenu;
@@ -3072,7 +3072,7 @@ window.addEventListener('keydown', function(e) {
   }
 }, { passive: false });
 </script>
-<script>(function(){const o=document.getElementById("fs-lock-overlay"),b=document.getElementById("fs-enter-btn"),i=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);let u=false;function c(){return i?u:!!(document.fullscreenElement||document.webkitFullscreenElement||document.msFullscreenElement)}function up(){if(c()){o.style.display="none";window.dispatchEvent(new Event("resize"))}else{o.style.display="flex"}}async function go(){const e=document.documentElement;try{if(e.requestFullscreen)await e.requestFullscreen();else if(e.webkitRequestFullscreen)await e.webkitRequestFullscreen();else u=true}catch(err){u=true}window.scrollTo(0,1);up()}b.addEventListener("pointerdown",e=>{e.preventDefault();go()});["fullscreenchange","webkitfullscreenchange","MSFullscreenChange"].forEach(ev=>document.addEventListener(ev,up));up()})();</script>
+<script>(function(){const o=document.getElementById("fs-lock-overlay"),b=document.getElementById("fs-enter-btn"),i=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);let u=false;function c(){return i?u:!!(document.fullscreenElement||document.webkitFullscreenElement||document.msFullscreenElement)}function up(){if(c()){o.style.display="none";window.dispatchEvent(new Event("resize"))}else{o.style.display="flex"}}async function go(){const e=document.documentElement;try{if(e.requestFullscreen)await e.requestFullscreen();else if(e.webkitRequestFullscreen)await e.webkitRequestFullscreen();else u=true}catch(err){u=true}window.scrollTo(0,1);up()}b?.addEventListener("pointerdown",e=>{e.preventDefault();go()});["fullscreenchange","webkitfullscreenchange","MSFullscreenChange"].forEach(ev=>document?.addEventListener(ev,up));up()})();</script>
 
 
 
@@ -4049,15 +4049,11 @@ setInterval(function() {
 
 
 
-<!-- FS_FIX_V6_START -->
-<style>
-  #fsLockOverlay, #fullscreenOverlay, #forceFullscreen, .force-fullscreen-overlay,
-  [id*="fsOverlay"], [id*="fullscreenLock"], [id*="fsGate"], [class*="fs-gate"] {
-    display: none !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
 
+
+
+<!-- FS_FIX_V7_START -->
+<style>
   .rr-start-row {
     display: flex !important;
     align-items: stretch !important;
@@ -4077,16 +4073,19 @@ setInterval(function() {
     box-sizing: border-box !important;
     flex-shrink: 0 !important;
     touch-action: manipulation !important;
-    color: #ffffff !important;
-    opacity: 1 !important;
-    visibility: visible !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
   }
 
   #rrFullscreenBtn svg {
-    width: 54% !important;
-    height: 54% !important;
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
     display: block !important;
     pointer-events: none !important;
+    stroke: #ffffff !important;
+    fill: none !important;
   }
 
   html.rr-ios-fs, body.rr-ios-fs {
@@ -4152,47 +4151,8 @@ setInterval(function() {
 </style>
 <script>
 (function() {
-  window.requireFullscreen = false;
-  window.forceFullscreen = false;
-
-  // Иконка "Развернуть" (4 стрелки наружу)
-  const SVG_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line><polyline points="3 9 3 3 9 3"></polyline><polyline points="21 15 21 21 15 21"></polyline><line x1="3" y1="3" x2="10" y2="10"></line><line x1="21" y1="21" x2="14" y2="14"></line></svg>';
-
-  // Иконка "Уменьшить" (4 стрелки внутрь)
-  const SVG_COMPRESS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line><polyline points="10 4 10 10 4 10"></polyline><polyline points="14 20 14 14 20 14"></polyline><line x1="3" y1="3" x2="10" y2="10"></line><line x1="14" y1="14" x2="21" y2="21"></line></svg>';
-
-  function isFullscreenNow() {
-    return !!(
-      document.fullscreenElement ||
-      document.webkitFullscreenElement ||
-      document.mozFullScreenElement ||
-      document.msFullscreenElement ||
-      document.documentElement.classList.contains('rr-ios-fs')
-    );
-  }
-
-  function updateFsIcon() {
-    const btn = document.getElementById('rrFullscreenBtn');
-    if (!btn) return;
-    const active = isFullscreenNow();
-    btn.innerHTML = active ? SVG_COMPRESS : SVG_EXPAND;
-    btn.title = active ? 'Уменьшить экран' : 'На весь экран';
-  }
-
-  function purgeFullscreenGate() {
-    document.querySelectorAll('div, section, aside').forEach(el => {
-      if (el.id === 'rrIosModal' || el.id === 'rrIosModalBox') return;
-      const txt = (el.innerText || '').toLowerCase();
-      if ((txt.includes('игра запускается только в полноэкранном') || txt.includes('открыть на весь экран')) &&
-          el.querySelectorAll('canvas').length === 0) {
-        el.remove();
-      }
-    });
-    const menu = document.getElementById('mainMenu');
-    if (menu && getComputedStyle(menu).display === 'none') {
-      menu.style.display = '';
-    }
-  }
+  // Один постоянный SVG-значок 4 стрелок (не меняется при входе/выходе)
+  const ARROWS_SVG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line><polyline points="3 9 3 3 9 3"></polyline><polyline points="21 15 21 21 15 21"></polyline><line x1="3" y1="3" x2="10" y2="10"></line><line x1="21" y1="21" x2="14" y2="14"></line></svg>';
 
   const ua = navigator.userAgent || '';
   const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -4219,6 +4179,13 @@ setInterval(function() {
     document.getElementById('rrIosModalClose').onclick = () => modal.remove();
   }
 
+  function ensureFixedIcon() {
+    const btn = document.getElementById('rrFullscreenBtn');
+    if (btn && !btn.querySelector('svg')) {
+      btn.innerHTML = ARROWS_SVG;
+    }
+  }
+
   window.toggleGameFullscreen = async function(e) {
     if (e) {
       e.preventDefault();
@@ -4237,7 +4204,7 @@ setInterval(function() {
       } catch (err) {}
       el.classList.remove('rr-ios-fs');
       doc.body.classList.remove('rr-ios-fs');
-      updateFsIcon();
+      ensureFixedIcon();
       window.dispatchEvent(new Event('resize'));
       return;
     }
@@ -4249,7 +4216,7 @@ setInterval(function() {
         if (screen.orientation && screen.orientation.lock) {
           screen.orientation.lock('landscape').catch(() => {});
         }
-        updateFsIcon();
+        ensureFixedIcon();
         window.dispatchEvent(new Event('resize'));
         return;
       } catch (err) {}
@@ -4257,7 +4224,7 @@ setInterval(function() {
 
     el.classList.add('rr-ios-fs');
     doc.body.classList.add('rr-ios-fs');
-    updateFsIcon();
+    ensureFixedIcon();
     window.dispatchEvent(new Event('resize'));
 
     if (isIOS && !isStandalone) {
@@ -4266,8 +4233,6 @@ setInterval(function() {
   };
 
   function setupFullscreenButton() {
-    purgeFullscreenGate();
-
     const buttons = Array.from(document.querySelectorAll('button, a, div[role="button"]'));
     const startBtn = buttons.find(b => {
       const t = (b.innerText || b.textContent || '').trim().toLowerCase();
@@ -4278,8 +4243,7 @@ setInterval(function() {
     buttons.forEach(b => {
       if (b !== startBtn && b.id !== 'rrFullscreenBtn' &&
           ((b.id && b.id.toLowerCase().includes('full')) ||
-           (b.getAttribute('onclick') || '').toLowerCase().includes('full') ||
-           b.querySelector('img[src*="fullscreen"]'))) {
+           (b.getAttribute('onclick') || '').toLowerCase().includes('full'))) {
         b.remove();
       }
     });
@@ -4290,8 +4254,9 @@ setInterval(function() {
       fsBtn.type = 'button';
       fsBtn.id = 'rrFullscreenBtn';
     }
+    fsBtn.title = 'Полный экран';
+    fsBtn.innerHTML = ARROWS_SVG;
     fsBtn.onclick = window.toggleGameFullscreen;
-    updateFsIcon();
 
     const menuBtns = buttons.filter(b => b !== startBtn && b.id !== 'rrFullscreenBtn' && b.offsetHeight > 25);
     const refBtn = menuBtns[0] || startBtn;
@@ -4318,17 +4283,16 @@ setInterval(function() {
         fsBtn.style.height = rect.height + 'px';
         fsBtn.style.width = rect.height + 'px';
       }
-      updateFsIcon();
+      ensureFixedIcon();
     };
     syncSize();
     setTimeout(syncSize, 150);
     window.addEventListener('resize', syncSize);
   }
 
-  document.addEventListener('fullscreenchange', updateFsIcon);
-  document.addEventListener('webkitfullscreenchange', updateFsIcon);
+  document.addEventListener('fullscreenchange', ensureFixedIcon);
+  document.addEventListener('webkitfullscreenchange', ensureFixedIcon);
 
-  purgeFullscreenGate();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', setupFullscreenButton);
   } else {
@@ -4337,7 +4301,7 @@ setInterval(function() {
   setTimeout(setupFullscreenButton, 300);
 })();
 </script>
-<!-- FS_FIX_V6_END -->
+<!-- FS_FIX_V7_END -->
 
 </body>
 </html>
