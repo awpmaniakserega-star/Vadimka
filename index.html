@@ -2271,7 +2271,11 @@ function gameLoop() {
     }
   });
 
-  drawAnimatedHero(groundY);
+  if (typeof window.renderHero3dOverCanvas === 'function') {
+    window.renderHero3dOverCanvas();
+  } else {
+    drawAnimatedHero(groundY);
+  }
 
   projectiles.forEach(pr => {
     const bx = pr.x - cameraX;
