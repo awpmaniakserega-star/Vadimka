@@ -7,12 +7,19 @@
 <style>
   :root { --bg:#090b10; --panel:rgba(16,20,30,0.88); --accent:#ffcc00; --accent-2:#38bdf8; --text:#f8fafc; --danger:#ef4444; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
-  html,body { margin:0; padding:0; width:100%; height:100dvh; overflow:hidden; background:var(--bg); color:var(--text); font-family:system-ui,sans-serif; display:flex; align-items:center; justify-content:center; }
-  #stage { position:relative; width:min(100vw, calc(100dvh * 0.5625)); height:100dvh; overflow:hidden; background:#121726; box-shadow:0 0 40px rgba(0,0,0,0.85); }
+  html,body { margin:0; padding:0; width:100%; height:100dvh; overflow:hidden; background:var(--bg); color:var(--text); font-family:system-ui,sans-serif; }
+  #stage { position:relative; width:100%; height:100dvh; overflow:hidden; background:#121726; }
   #gameCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
-  #mainMenu { position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:18px; background:linear-gradient(rgba(8,10,16,0.35),rgba(8,10,16,0.68)),url("menu_bg.jpg") center/cover no-repeat; }
+  /* Блокировка если экран не вертикальный */
+  #portraitLock { position:fixed; inset:0; z-index:99; display:none; align-items:center; justify-content:center; text-align:center; padding:24px; background:#090b10; color:var(--accent); }
+  @media (orientation: landscape) {
+    #portraitLock { display:flex; }
+    #stage { display:none !important; }
+  }
+  /* Статичное главное меню на menu_bg.jpg */
+  #mainMenu { position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:18px; background:linear-gradient(rgba(8,10,16,0.32),rgba(8,10,16,0.65)),url("menu_bg.jpg") center center / cover no-repeat; transition:none; animation:none; }
   #mainMenu.hidden { display:none; }
-  .menu-title { font-size:clamp(26px,7vw,44px); font-weight:900; text-align:center; color:var(--accent); text-shadow:0 4px 16px rgba(0,0,0,0.9); line-height:1.1; }
+  .menu-title { font-size:clamp(28px,7.5vw,44px); font-weight:900; text-align:center; color:var(--accent); text-shadow:0 4px 16px rgba(0,0,0,0.92); line-height:1.1; }
   .start-row { display:flex; align-items:center; gap:10px; }
   .btn { border:0; border-radius:12px; padding:12px 22px; font-size:15px; font-weight:700; cursor:pointer; color:#0b0e14; background:var(--accent); box-shadow:0 4px 14px rgba(0,0,0,0.45); }
   .btn.secondary { background:rgba(24,32,48,0.92); color:var(--text); border:1px solid rgba(255,255,255,0.16); }
@@ -26,14 +33,14 @@
   .bar > i { display:block; height:100%; }
   .hp-fill { background:var(--danger); }
   .exp-fill { background:var(--accent-2); }
-  /* Сцена магазина: фон, человек за столиком, пустые слоты без артефактов и бафов */
+  /* Магазин */
   #shopScreen { position:absolute; inset:0; z-index:30; display:none; flex-direction:column; justify-content:space-between; padding:12px; background:url("shop_bg.jpg") center/cover no-repeat; }
   #shopScreen.open { display:flex; }
   .shop-top { display:flex; justify-content:space-between; align-items:center; background:rgba(12,16,26,0.82); padding:8px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); }
   .shop-top h2 { margin:0; font-size:18px; color:var(--accent); }
-  .shop-scene { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:190px; margin:8px 0; }
-  #keeperSprite { width:110px; height:110px; object-fit:contain; margin-bottom:-22px; z-index:2; filter:drop-shadow(0 4px 8px rgba(0,0,0,0.65)); }
-  #shopCounter { width:min(320px,92%); height:74px; object-fit:cover; border-radius:10px; border:1px solid rgba(255,255,255,0.2); z-index:3; box-shadow:0 8px 18px rgba(0,0,0,0.65); }
+  .shop-scene { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:200px; margin:8px 0; }
+  #keeperSprite { width:104px; height:104px; object-fit:contain; margin-bottom:-18px; z-index:2; transition:transform 0.18s ease; }
+  #shopCounter { max-width:92%; max-height:84px; width:auto; height:auto; object-fit:contain; z-index:3; filter:drop-shadow(0 8px 14px rgba(0,0,0,0.75)); }
   .empty-slots { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:rgba(12,16,26,0.85); padding:10px; border-radius:14px; border:1px solid rgba(255,255,255,0.14); }
   .empty-slot { height:62px; border-radius:10px; border:1px dashed rgba(255,255,255,0.24); background:rgba(255,255,255,0.03); display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,0.35); font-size:12px; }
   .modal { position:absolute; inset:0; z-index:35; display:none; align-items:center; justify-content:center; padding:14px; background:rgba(0,0,0,0.72); }
@@ -52,6 +59,12 @@
 </style>
 </head>
 <body>
+<div id="portraitLock">
+  <div>
+    <h1>РУМЫНСКИЙ СВАГЕР</h1>
+    <p style="color:#f8fafc;font-size:17px;">Поверни телефон вертикально — без вертикального расположения в игру не пускает</p>
+  </div>
+</div>
 <div id="stage">
   <canvas id="gameCanvas"></canvas>
   <div id="hud">
@@ -85,7 +98,7 @@
     </div>
     <div class="shop-scene">
       <img id="keeperSprite" src="sprites/keeper/frame_0.png" alt="Продавец" onerror="this.src='shop_keeper.png'" />
-      <img id="shopCounter" src="shop_table.jpg" alt="Столик" />
+      <img id="shopCounter" src="sprites/shop_table_clean.png" alt="Столик" onerror="this.src='shop_table.jpg'" />
     </div>
     <div class="empty-slots">
       <div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div>
@@ -124,14 +137,14 @@
   }
 
   const stage = document.getElementById("stage"), canvas = document.getElementById("gameCanvas"), ctx = canvas.getContext("2d");
+  const isPortrait = () => window.innerHeight >= window.innerWidth;
   const loadImg = (src) => { const img = new Image(); img.src = src; return img; };
 
   const bgImg = loadImg("menu_bg.jpg");
   const seagullWalk = [1,2,3,4].map(i => loadImg(`seagull/walk_${i}.png`));
   const seagullFly = [1,2,3].map(i => loadImg(`seagull/fly_${i}.png`));
-  const seagullAtk = [1,2].map(i => loadImg(`seagull/atk_${i}.png`));
   const heroFrames = [1,2,3,4,5,6].map(i => loadImg(`sprites/hero3d/frames/run_${i}.png`));
-  const keeperFrames = [0,1,2,3,4,5].map(i => loadImg(`sprites/keeper/frame_${i}.png`));
+  const keeperFrames = [0,1,2,3,4,5].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=clean2`));
 
   let shopMusic = null;
   try { shopMusic = new Audio("Sound/shop_music.mp3"); shopMusic.loop = true; } catch (e) {}
@@ -142,7 +155,8 @@
 
   const getFloorY = () => Math.floor(stage.clientHeight * 0.82);
   function resize() {
-    const w = stage.clientWidth, h = stage.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!isPortrait()) { state.running = false; }
+    const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight), dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!player.y) player.y = getFloorY() - player.h;
@@ -157,7 +171,7 @@
   }
   function updateTouch() {
     const el = document.getElementById("touchControls"), isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
-    el.classList.toggle("active", state.running && !state.paused && !state.shopOpen && (state.controlMode === "mobile" || (state.controlMode === "auto" && isTouch)));
+    el.classList.toggle("active", isPortrait() && state.running && !state.paused && !state.shopOpen && (state.controlMode === "mobile" || (state.controlMode === "auto" && isTouch)));
   }
   function updateHud() {
     document.getElementById("hudStats").textContent = `Ур. ${player.level} | HP: ${Math.max(0, Math.ceil(player.hp))}/${player.maxHp} | EXP: ${player.exp}/${player.expToNext}`;
@@ -167,15 +181,7 @@
   }
   function spawnSeagull() {
     const w = stage.clientWidth, floorY = getFloorY(), size = 48, onGround = Math.random() < 0.4;
-    state.seagulls.push({
-      x:w + size,
-      y:onGround ? floorY - size : floorY - size - 35 - Math.random() * 100,
-      w:size, h:size,
-      vx:-(125 + state.wave * 14),
-      hp:10 + state.wave * 4,
-      phase:Math.random() * Math.PI * 2,
-      onGround
-    });
+    state.seagulls.push({ x:w + size, y:onGround ? floorY - size : floorY - size - 35 - Math.random() * 100, w:size, h:size, vx:-(125 + state.wave * 14), hp:10 + state.wave * 4, phase:Math.random() * Math.PI * 2, onGround });
   }
   function resetRun() {
     player.level = 1; player.maxHp = 20; player.hp = 20; player.exp = 0; player.expToNext = 50; player.dmg = 10;
@@ -184,6 +190,7 @@
     spawnSeagull(); updateHud();
   }
   function startGame() {
+    if (!isPortrait()) return;
     resetRun(); state.running = true; state.paused = false;
     document.getElementById("mainMenu").classList.add("hidden");
     document.getElementById("hud").classList.add("active");
@@ -209,7 +216,7 @@
     syncShopMusic(); updateTouch();
   }
   function triggerAttack() {
-    if (!state.running || state.paused || state.shopOpen || player.attackCooldown > 0) return;
+    if (!state.running || state.paused || state.shopOpen || !isPortrait() || player.attackCooldown > 0) return;
     player.attackCooldown = 0.28;
     state.attacks.push({ x:player.x + (player.facing > 0 ? player.w : -24), y:player.y + player.h * 0.42, w:24, h:14, vx:player.facing * 460, dmg:player.dmg, life:0.7 });
   }
@@ -220,16 +227,17 @@
   }
   const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-  // Анимация кадров продавца за столиком в магазине
+  // Плавная покадровая анимация продавца за столиком (только валидные кадры)
   setInterval(() => {
     if (!state.shopOpen) return;
-    const validK = keeperFrames.filter(img => img.complete && img.naturalWidth > 0);
+    const validK = keeperFrames.filter(img => img.complete && img.naturalWidth > 8);
     if (validK.length > 0) {
       const el = document.getElementById("keeperSprite");
-      const idx = Math.floor(Date.now() / 220) % validK.length;
+      const idx = Math.floor(Date.now() / 260) % validK.length;
       el.src = validK[idx].src;
+      el.style.transform = `translateY(${idx % 2 === 0 ? "0px" : "-2px"})`;
     }
-  }, 220);
+  }, 260);
 
   document.getElementById("btnFullscreenToggle").addEventListener("click", async () => { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch (e) {} });
   document.getElementById("btnStart").addEventListener("click", startGame);
@@ -270,6 +278,7 @@
   bindBtn("tLeft", "left"); bindBtn("tRight", "right"); bindBtn("tUp", "up"); bindBtn("tAttack", triggerAttack);
 
   function update(dt) {
+    if (!isPortrait()) { state.running = false; return; }
     state.worldTime += dt;
     const w = stage.clientWidth, floorY = getFloorY(), moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     state.moving = moveX !== 0;
@@ -300,6 +309,7 @@
   }
 
   function render() {
+    if (!isPortrait()) return;
     const w = stage.clientWidth, h = stage.clientHeight, floorY = getFloorY();
     ctx.clearRect(0, 0, w, h);
     if (bgImg.complete && bgImg.naturalWidth > 0) ctx.drawImage(bgImg, 0, 0, w, h);
