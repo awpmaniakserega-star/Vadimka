@@ -184,8 +184,25 @@
   const isLandscape = () => window.innerWidth > window.innerHeight;
   const loadImg = (src) => { const img = new Image(); img.src = src; return img; };
 
-  const levelBgImg = loadImg("Castle_location.gif");
-  const heroFrames = [1,2,3,4,5,6].map(i => loadImg(`sprites/hero3d/frames/run_${i}.png`));
+  const bgCandidates = Array.from(new Set([
+    "sprites/Castle_location.gif",
+    "Castle_location.gif",
+    "castle_location.gif",
+    "sprites/Castle_location.gif",
+    "sprites/castle_location.gif"
+  ]));
+  let bgCandIdx = 0;
+  const levelBgImg = new Image();
+  function tryNextBg() {
+    if (bgCandIdx >= bgCandidates.length) return;
+    levelBgImg.src = bgCandidates[bgCandIdx++];
+  }
+  levelBgImg.onerror = tryNextBg;
+  tryNextBg();
+
+  const HERO_STRAIGHT_IDX = 1; // run_2.png — положение «прямо»
+  const heroFrames = Array.from({ length: 6 }, (_, idx) => loadImg(`sprites/hero3d/frames/run_${idx + 1}.png`));
+
   const keeperFrames = [0,1,2,3].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=clean_island1`));
   // Последовательность кадров продавца (можно менять порядок индексов под цифры/буквы на спрайте)
   const keeperSequence = [0, 1, 2, 3];
@@ -272,7 +289,7 @@
     player.level = 1; player.maxHp = 20; player.hp = 20; player.exp = 0; player.expToNext = 50; player.dmg = 10;
     player.x = 90; player.y = getFloorY() - player.h; player.vx = 0; player.vy = 0; player.attackCooldown = 0;
     state.currentLevel = lvl; state.wave = lvl; state.cameraX = 0; state.levelWidth = Math.max(stage.clientWidth * 2, 1600);
-    state.moving = false; state.runAnimTime = 0; state.attacks = []; updateHud();
+    state.moving = false; state.runAnimTime = HERO_STRAIGHT_IDX / 9; state.attacks = []; updateHud();
   }
   function startLevel(lvl = 1) {
     if (!isLandscape()) { handleOrientation(); return; }
@@ -419,7 +436,9 @@
     if (player.facing < 0) { ctx.translate(drawX + player.w, player.y); ctx.scale(-1, 1); }
     else { ctx.translate(drawX, player.y); }
     if (valid.length > 0) {
-      const fIdx = state.moving ? (Math.floor(state.runAnimTime * 9) % valid.length) : 0;
+      const straightIdx = Math.min(HERO_STRAIGHT_IDX, valid.length - 1);
+      const step = Math.floor(state.runAnimTime * 9) % valid.length;
+      const fIdx = state.moving ? ((straightIdx + step) % valid.length) : straightIdx;
       ctx.drawImage(valid[fIdx], 0, 0, player.w, player.h);
     } else {
       ctx.fillStyle = "#38bdf8"; ctx.fillRect(0, 0, player.w, player.h);
