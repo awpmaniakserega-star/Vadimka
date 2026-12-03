@@ -3641,7 +3641,7 @@ setInterval(function() {
   function loadBank(paths) {
     return paths.map((srcPath) => {
       const img = new Image();
-      img.src = srcPath + '?v=3d_clean_v2';
+      img.src = srcPath + '?v=3d_reslice_v3';
       return img;
     });
   }
@@ -3673,7 +3673,7 @@ setInterval(function() {
   }
 
   const TAUNT_COOLDOWN_MS = 5000;
-  const TAUNT_ANIM_TOTAL_MS = 900;
+  const TAUNT_ANIM_TOTAL_MS = 650;
 
   window.hero3dState = {
     tauntLeftMs: 0,
@@ -3878,12 +3878,12 @@ setInterval(function() {
     }
 
     if (st.talkLeftMs > 0 && hasBankReady('mouth')) {
-      const idx = Math.floor(st.runPhaseMs / 135) % bank.mouth.length;
+      const idx = Math.floor(st.runPhaseMs / 95) % bank.mouth.length;
       return pickFrameFromList(bank.mouth, idx);
     }
 
     if (hasBankReady('run')) {
-      const idx = Math.floor(st.runPhaseMs / 135) % bank.run.length;
+      const idx = Math.floor(st.runPhaseMs / 95) % bank.run.length;
       return pickFrameFromList(bank.run, idx);
     }
 
