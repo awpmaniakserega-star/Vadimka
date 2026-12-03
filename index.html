@@ -507,7 +507,7 @@ const LEVELS_CONFIG = {
 let selectedLevelId = 1;
 
 function openScreen(screenId) {
-    if (typeof window.handleShopAudio === "function") window.handleShopAudio(screenId);
+    if (window.handleShopAudio) window.handleShopAudio(screenId);
   ['mainMenu', 'profilesScreen', 'levelSelectScreen', 'shopScreen'].forEach(id => {
     document.getElementById(id).classList.toggle('hidden', id !== screenId);
   });
