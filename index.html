@@ -1289,7 +1289,7 @@ function resetLevel() {
   for (let x = 1100; x < currentLevelCfg.length - 700; x += currentLevelCfg.pitStep) {
     const pw = 120 + (x % 45);
     pits.push({ x, w: pw, bridgeY: groundY - 115, bridgeW: pw + 36 });
-    items.push({ x: x + pw / 2 - 18, y: groundY - 157, w: 36, h: 36, brand: 'versace', isWallet: false, collected: false });
+    
   }
 
   const brands = ['lacoste', 'versace', 'gucci'];
@@ -1303,7 +1303,7 @@ function resetLevel() {
         items.push({ x: x + pw / 2 - 18, y: py - 42, w: 36, h: 36, brand: b, isWallet: false, collected: false });
       }
       const b2 = brands[Math.floor(Math.random() * brands.length)];
-      items.push({ x: x + 210, y: groundY - 40, w: 36, h: 36, brand: b2, isWallet: false, collected: false });
+      if (!pits.some(p => (x + 254) > p.x - 24 && (x + 202) < p.x + p.w + 24)) { items.push({ x: x + 210, y: groundY - 40, w: 36, h: 36, brand: b2, isWallet: false, collected: false }); }
     }
   }
 
@@ -1804,15 +1804,55 @@ function gameLoop() {
   if (player.drawPocketTimer > 0) player.drawPocketTimer--;
   if (player.invulnTimer > 0) player.invulnTimer--;
 
+  if (!window._bridgeFloatReady) {
+    window._bridgeFloatReady = true;
+    const rawBridge = new Image();
+    rawBridge.src = 'sprites/bridge_float.png?v=' + Date.now();
+    rawBridge.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = rawBridge.naturalWidth || rawBridge.width;
+      c.height = rawBridge.naturalHeight || rawBridge.height;
+      const g = c.getContext('2d');
+      g.drawImage(rawBridge, 0, 0);
+      const id = g.getImageData(0, 0, c.width, c.height);
+      const d = id.data;
+      let minX = c.width, minY = c.height, maxX = 0, maxY = 0;
+      for (let y = 0; y < c.height; y++) {
+        for (let x = 0; x < c.width; x++) {
+          const i = (y * c.width + x) * 4;
+          const r = d[i], gr = d[i+1], b = d[i+2];
+          if (gr > 140 && gr > r * 1.25 && gr > b * 1.25) {
+            d[i+3] = 0;
+          } else if (d[i+3] > 20) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      g.putImageData(id, 0, 0);
+      if (maxX > minX && maxY > minY) {
+        const trim = document.createElement('canvas');
+        trim.width = maxX - minX + 1;
+        trim.height = maxY - minY + 1;
+        trim.getContext('2d').drawImage(c, minX, minY, trim.width, trim.height, 0, 0, trim.width, trim.height);
+        window._bridgeFloatSprite = trim;
+      } else {
+        window._bridgeFloatSprite = c;
+      }
+    };
+  }
   platforms.forEach(p => {
-    if (player.vy >= 0 &&
-        player.x + player.w * 0.7 > p.x &&
-        player.x + player.w * 0.3 < p.x + p.w &&
-        player.y + player.h >= p.y &&
-        player.y + player.h - player.vy <= p.y + 12) {
-      player.y = p.y - player.h;
-      player.vy = 0;
-      player.jumps = 0;
+    const px = p.x - cameraX;
+    if (window._bridgeFloatSprite) {
+      const sp = window._bridgeFloatSprite;
+      const drawH = Math.max(38, Math.round(p.w * (sp.height / sp.width)));
+      const drawY = p.y - Math.round((drawH - p.h) * 0.35);
+      ctx.drawImage(sp, px - 6, drawY, p.w + 12, drawH);
+    } else {
+      ctx.fillStyle = '#6d4322';
+      ctx.beginPath(); ctx.roundRect(px, p.y, p.w, p.h, 5); ctx.fill();
     }
   });
 
@@ -3378,6 +3418,118 @@ setInterval(function() {
         }
     }
 }, 40);
+</script>
+<script>
+(function(){
+  function getEquippedArtifactObj() {
+    if (typeof getActiveProfile !== 'function' || typeof ARTIFACT_CATALOG === 'undefined') return null;
+    const prof = getActiveProfile();
+    if (!prof || !prof.equippedArtifact) return null;
+    return ARTIFACT_CATALOG.find(a => a.id === prof.equippedArtifact) || null;
+  }
+
+  window.applyEquippedArtifactBuffs = function(showToast) {
+    window._activeArtId = null;
+    window._artSpeedMult = 1.0;
+    window._artThrowSpeedMult = 1.0;
+    window._artThrowRangeMult = 1.0;
+    window._artCooldownMult = 1.0;
+    window._artDamageMult = 1;
+    window._artRewardMult = 1.0;
+    window._artPitShield = false;
+    window._artVillageShield = false;
+
+    const art = getEquippedArtifactObj();
+    if (!art) return;
+    window._activeArtId = art.id;
+    const text = (art.buffs || []).join(' | ').toLowerCase();
+
+    let addHp = 0;
+    if (text.includes('+2') && text.includes('здоров')) addHp = 2;
+    else if (text.includes('+1') && text.includes('здоров')) addHp = 1;
+
+    let addAmmo = 0;
+    if (text.includes('+20')) addAmmo = 20;
+    else if (text.includes('+30')) addAmmo = 30;
+    else if (text.includes('+50')) addAmmo = 50;
+
+    if (text.includes('скорости передвиж') || text.includes('скорость бега')) window._artSpeedMult = 1.25;
+    if (text.includes('дальности броска') || text.includes('дальность')) window._artThrowRangeMult = 1.35;
+    if (text.includes('скорости броска')) window._artThrowSpeedMult = 1.35;
+    if (text.includes('перезарядк')) window._artCooldownMult = 0.6;
+    if (text.includes('двойной урон') || text.includes('x2 урон')) window._artDamageMult = 2;
+    if (text.includes('награде за забег') || text.includes('наград')) window._artRewardMult = 1.3;
+    if (text.includes('защита от падения в яму')) window._artPitShield = true;
+    if (text.includes('щит деревни') || text.includes('щит')) window._artVillageShield = true;
+
+    if (art.id === 'onalyes' || art.id === 'slot1') {
+      if (!addHp) addHp = 1;
+      window._artSpeedMult = Math.max(window._artSpeedMult, 1.2);
+    }
+    if (art.id === 'versachina' || art.id === 'slot2') {
+      if (!addAmmo) addAmmo = 25;
+      window._artRewardMult = Math.max(window._artRewardMult, 1.25);
+    }
+    if (art.id === 'polshyarip' || art.id === 'slot3') {
+      window._artDamageMult = Math.max(window._artDamageMult, 2);
+      window._artThrowSpeedMult = Math.max(window._artThrowSpeedMult, 1.3);
+    }
+
+    if (typeof player !== 'undefined' && player) {
+      if (!player._artBaseMaxHp) player._artBaseMaxHp = player.maxHp || 3;
+      player.maxHp = player._artBaseMaxHp + addHp;
+      player.hp = player.maxHp;
+      if (addAmmo > 0 && !player._artAmmoGranted) {
+        player._artAmmoGranted = true;
+        player.ammo = (player.ammo || 0) + addAmmo;
+      }
+      if (window._artVillageShield) {
+        player.invulnTimer = Math.max(player.invulnTimer || 0, 180);
+      }
+    }
+
+    if (showToast && typeof addFloatingText === 'function' && typeof player !== 'undefined' && player) {
+      addFloatingText(player.x, player.y - 42, '✨ БАФ: ' + art.name, '#fde047');
+    }
+  };
+
+  if (typeof resetLevel === 'function' && !resetLevel._artWrapped) {
+    const origReset = resetLevel;
+    resetLevel = function() {
+      if (typeof player !== 'undefined' && player) {
+        player._artBaseMaxHp = null;
+        player._artAmmoGranted = false;
+      }
+      const res = origReset.apply(this, arguments);
+      setTimeout(() => window.applyEquippedArtifactBuffs(true), 60);
+      return res;
+    };
+    resetLevel._artWrapped = true;
+  }
+
+  setInterval(() => {
+    const art = getEquippedArtifactObj();
+    if (!art) return;
+    if (window._activeArtId !== art.id) {
+      window.applyEquippedArtifactBuffs(false);
+    }
+    if (typeof projectiles !== 'undefined' && Array.isArray(projectiles)) {
+      projectiles.forEach(pr => {
+        if (!pr._artFullApplied) {
+          pr._artFullApplied = true;
+          if (window._artDamageMult > 1) pr.damage = (pr.damage || 1) * window._artDamageMult;
+        }
+      });
+    }
+    if (window._artVillageShield && typeof player !== 'undefined' && player) {
+      if (!window._artShieldTimer) window._artShieldTimer = 0;
+      window._artShieldTimer++;
+      if (window._artShieldTimer % 150 === 0) {
+        player.invulnTimer = Math.max(player.invulnTimer || 0, 55);
+      }
+    }
+  }, 50);
+})();
 </script>
 </body>
 </html>
