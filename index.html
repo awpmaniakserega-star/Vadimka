@@ -1435,131 +1435,7 @@ function syncGroundShift(groundY) {
   enemies.forEach(e => { e.y += d; e.baseY += d; });
   items.forEach(i => { i.y += d; });
   platforms.forEach(pl => { pl.y += d; });
-  pits.forEach(pt => { pt.bridgeY += d; });
-  soundWaves.forEach(w => { w.y += d; });
-  projectiles.forEach(pr => { pr.y += d; });
-  floatingTexts.forEach(t => { t.y += d; });
-  medkits.forEach(m => { m.y += d; });
-  healParticles.forEach(p => { p.y += d; });
-  if (princess) princess.y += d;
-  if (player) player.y += d;
-}
-
-function resetLevel() {
-  const prof = getActiveProfile();
-  selectedLevelId = prof.selectedLevel || 1;
-  currentLevelCfg = LEVELS_CONFIG[selectedLevelId];
-  const groundY = getGroundY();
-
-  player = {
-    x: 120, y: groundY - 84,
-    w: 72, h: 84,
-    vx: currentLevelCfg.speed,
-    vy: 0,
-    hp: 3, maxHp: 3,
-    ammo: Math.max(0, prof.ammo),
-    jumps: 0, maxJumps: 2,
-    invulnTimer: 0,
-    shootCooldown: 0,
-    drawPocketTimer: 0,
-    runPhase: 0,
-    safeX: 120,
-    stats: {
-      lacoste: (prof.stats && prof.stats.lacoste) || 0,
-      versace: (prof.stats && prof.stats.versace) || 0,
-      gucci: (prof.stats && prof.stats.gucci) || 0
-    }
-  };
-
-  projectiles = [];
-  soundWaves = [];
-  enemies = [];
-  items = [];
-  platforms = [];
-  pits = [];
-  floatingTexts = [];
-  medkits = [];
-  healFx = [];
-  healParticles = [];
-  cameraX = 0;
-  gameOver = false;
-
-  princess = { x: currentLevelCfg.length - 220, y: groundY - 104, w: 96, h: 104, celebrating: false, celebrateTimer: 0, idlePhase: 0 };
-
-  for (let x = 1100; x < currentLevelCfg.length - 700; x += currentLevelCfg.pitStep) {
-    const pw = 120 + (x % 45);
-    pits.push({ x, w: pw, bridgeY: groundY - 115, bridgeW: pw + 36 });
-    
-  }
-
-  const brands = [];
-  let platIdx = 0;
-  let lastPlatEnd = 260;
-  for (let baseX = 620; baseX < currentLevelCfg.length - 650; baseX += 700) {
-    const pw = 165 + ((platIdx * 37) % 45);
-    const py = groundY - (115 + ((platIdx * 29) % 40));
-    let px = baseX + ((platIdx % 2 === 0 ? 1 : -1) * 35);
-
-    // Если мост попадает на яму — аккуратно сдвигаем его за край ямы, а не удаляем
-    const hitPit = pits.find(p => px + pw > p.x - 90 && px < p.x + p.w + 90);
-    if (hitPit) {
-      px = hitPit.x + hitPit.w + 95;
-    }
-
-    // Гарантируем минимальный зазор от предыдущего моста и отсутствие наложения на следующую яму
-    const clearOfNextPit = !pits.some(p => px + pw > p.x - 80 && px < p.x + p.w + 80);
-    if (px >= lastPlatEnd + 360 && px + pw < currentLevelCfg.length - 550 && clearOfNextPit) {
-      platforms.push({ x: px, y: py, w: pw, h: 20 });
-      lastPlatEnd = px + pw;
-      const b = brands[platIdx % brands.length];
-      items.push({ x: px + pw / 2 - 18, y: py - 42, w: 36, h: 36, brand: b, isWallet: false, collected: false });
-      platIdx++;
-    }
-
-    // Наземная сумка между мостами (строго над твёрдой землёй)
-    const gx = px + pw + 150;
-    if (gx < currentLevelCfg.length - 500 && !pits.some(p => gx + 48 > p.x - 30 && gx - 12 < p.x + p.w + 30)) {
-      const b2 = brands[(platIdx + 1) % brands.length];
-      items.push({ x: gx, y: groundY - 40, w: 36, h: 36, brand: b2, isWallet: false, collected: false });
-    }
-  }
-
-  const enemyTypes = ['enemy_pigeon'];
-  let idx = 0;
-  for (let x = 850; x < currentLevelCfg.length - 550; x += currentLevelCfg.enemyStep) {
-    const type = enemyTypes[idx % enemyTypes.length];
-    idx++;
-    const isFlying = type === 'enemy_pigeon';
-    if (!isFlying && pits.some(p => Math.abs(p.x - x) < 180)) continue;
-
-    let maxHp = 2;
-    let w = 74, h = 78;
-    if (type === 'enemy4') { maxHp = 4; w = 82; h = 86; }
-    if (type === 'enemy6') { maxHp = 2; w = 74; h = 80; }
-    if (type === 'enemy3') { maxHp = 2; w = 74; h = 78; }
-    if (isFlying) { maxHp = 2; w = 82; h = 86; }
-
-    const baseY = isFlying ? (groundY - 195 - (idx % 2) * 35) : (groundY - h);
-
-    enemies.push({
-      type,
-      isFlying,
-      baseY,
-      x, y: baseY,
-      minX: x - (isFlying ? 150 : 95),
-      maxX: x + (isFlying ? 150 : 95),
-      w, h,
-      vx: (idx % 2 === 0 ? 1 : -1) * (isFlying ? 1.85 : 1.25),
-      hp: maxHp, maxHp,
-      seenTimer: 0,
-      attackCooldown: 0,
-      mouthOpenTimer: 0,
-      runPhase: idx * 1.4,
-      hitFlashTimer: 0,
-      shieldActive: false,
-      shieldPlayed: false,
-      dead: false
-    });
+  
   }
 
   // Аптечки: немного, равномерно по уровню
@@ -1684,133 +1560,13 @@ function drawRomanianCity() {
   const h = viewH();
   const groundY = getGroundY();
 
-  const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-  sky.addColorStop(0, '#19264d');
-  sky.addColorStop(0.55, '#4b659e');
-  sky.addColorStop(1, '#e09365');
-  /* sky cleared for Castle_location.gif */
-
-  if (false) { ctx.fillStyle = '#253154';
-  ctx.beginPath();
-  ctx.moveTo(0, groundY);
-  for (let x = -220; x < w + 440; x += 240) {
-    const mx = x - (cameraX * 0.14) % 240;
-    ctx.lineTo(mx + 120, groundY - 195 - Math.sin(x) * 32);
-    ctx.lineTo(mx + 240, groundY);
-  }
-  ctx.fill(); }
-
-  const houseStep = 270;
-  const firstHouse = Math.floor((cameraX * 0.45) / houseStep) - 1;
-  const houseCount = Math.ceil(w / houseStep) + 3;
-  const wallColors = ['#e8c37d', '#d97b66', '#8fb399', '#e3a857', '#c99684'];
-
-  for (let i = firstHouse; i < firstHouse + houseCount; i++) {
-    const hx = i * houseStep - cameraX * 0.45;
-    const hh = 138 + (Math.abs(i * 37) % 52);
-    const hw = 216;
-    const hy = groundY - hh;
-
-    ctx.fillStyle = wallColors[Math.abs(i) % wallColors.length];
-    ctx.fillRect(hx, hy, hw, hh);
-    if (textures.wall) {
-      ctx.fillStyle = textures.wall;
-      ctx.fillRect(hx, hy, hw, hh);
-    }
-    ctx.fillStyle = 'rgba(90, 45, 25, 0.28)';
-    for (let by = hy + 6; by < hy + hh - 8; by += 18) {
-      ctx.fillRect(hx, by, 11, 8);
-      ctx.fillRect(hx + hw - 11, by + 6, 11, 8);
-    }
-    ctx.strokeStyle = 'rgba(0,0,0,0.32)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(hx, hy, hw, hh);
-
-    const roofGrad = ctx.createLinearGradient(0, hy - 64, 0, hy);
-    roofGrad.addColorStop(0, '#b53d22');
-    roofGrad.addColorStop(1, '#681d0e');
-    ctx.fillStyle = roofGrad;
-    ctx.beginPath();
-    ctx.moveTo(hx - 12, hy);
-    ctx.lineTo(hx + hw / 2, hy - 64);
-    ctx.lineTo(hx + hw + 12, hy);
-    ctx.closePath();
-    ctx.fill();
-    if (textures.roof) {
-      ctx.fillStyle = textures.roof;
-      ctx.beginPath();
-      ctx.moveTo(hx - 12, hy);
-      ctx.lineTo(hx + hw / 2, hy - 64);
-      ctx.lineTo(hx + hw + 12, hy);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    if (Math.abs(i) % 3 === 0) {
-      ctx.fillStyle = '#3b2d38';
-      ctx.beginPath();
-      ctx.moveTo(hx + hw * 0.65, hy - 38);
-      ctx.lineTo(hx + hw * 0.78, hy - 122);
-      ctx.lineTo(hx + hw * 0.91, hy - 38);
-      ctx.fill();
-    }
-
-    for (let wx = hx + 28; wx < hx + hw - 42; wx += 60) {
-      ctx.fillStyle = '#243b55';
-      ctx.fillRect(wx, hy + 28, 28, 38);
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
-      ctx.beginPath(); ctx.moveTo(wx + 2, hy + 28); ctx.lineTo(wx + 16, hy + 28); ctx.lineTo(wx + 2, hy + 52); ctx.fill();
-      ctx.strokeStyle = '#fff5d6';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(wx, hy + 28, 28, 38);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(wx - 3, hy + 66, 34, 5);
-    }
-
-    if (Math.abs(i) % 2 === 1) {
-      const fx = hx + 18;
-      const fy = hy + 15;
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(fx, fy + 34); ctx.lineTo(fx + 22, fy); ctx.stroke();
-      ctx.fillStyle = '#002b7f'; ctx.fillRect(fx + 22, fy, 10, 18);
-      ctx.fillStyle = '#fcd116'; ctx.fillRect(fx + 32, fy, 10, 18);
-      ctx.fillStyle = '#ce1126'; ctx.fillRect(fx + 42, fy, 10, 18);
-    }
-  }
-
   ctx.save();
   ctx.translate(-(cameraX % 64), groundY);
   ctx.fillStyle = textures.cobble || '#383440';
   ctx.fillRect(0, 0, w + 128, GROUND_HEIGHT);
   ctx.restore();
 
-  pits.forEach(p => {
-    const px = p.x - cameraX;
-    if (px + p.bridgeW < -60 || px > w + 60) return;
-
-    ctx.fillStyle = '#090610';
-    ctx.fillRect(px, groundY, p.w, GROUND_HEIGHT);
-
-    const bx = px - 18;
-    const by = 99999;
-    const bw = 0;
-    const bh = 20;
-
-    ctx.fillStyle = '#4a2e17';
-    ctx.fillRect(bx + 12, by + bh, 12, groundY - (by + bh));
-    ctx.fillRect(bx + bw - 24, by + bh, 12, groundY - (by + bh));
-
-    ctx.fillStyle = '#6d4322';
-    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
-    if (textures.bridge) {
-      
-      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
-    }
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(bx, by, bw, bh);
-  });
+  
 }
 
 // Поле зрения врага: наземные смотрят вперёд (влево) и видят игрока на своей высоте,
@@ -1826,7 +1582,7 @@ function drawBrandItem(item) {
   const sx = item.x - cameraX;
   const sy = item.y;
 
-  if (window.draw3dFloatingBag && window.draw3dFloatingBag(ctx, item, sx, sy)) return;
+  if (window.draw3dFloatingBag && window.false) return;
     ctx.save();
   const bx = sx;
   const by = item.isWallet ? sy + 8 : sy + 10;
@@ -2021,7 +1777,11 @@ function gameLoop() {
   const groundY = getGroundY();
   syncGroundShift(groundY);
 
-  player.x += player.vx * (window._artSpeedMult || 1.0);
+  const _rsIn = (window.RS_STATE && window.RS_STATE.input) || {};
+  const _rsMove = (_rsIn.right ? 1 : 0) - (_rsIn.left ? 1 : 0);
+  const _rsSpd = (_rsMove !== 0 ? _rsMove * 4.8 : (player.vx || 0)) * (window._artSpeedMult || 1.0);
+  if (_rsMove !== 0 && window.RS_STATE) window.RS_STATE.facing = _rsMove;
+  player.x += _rsSpd;
   player.vy += GRAVITY;
   player.y += player.vy;
   player.runPhase += 0.22;
@@ -2041,20 +1801,7 @@ function gameLoop() {
     }
   });
 
-  pits.forEach(p => {
-    const bx = p.x - 18;
-    const by = 99999;
-    const bw = 0;
-    if (player.vy >= 0 &&
-        player.x + player.w * 0.7 > bx &&
-        player.x + player.w * 0.3 < bx + bw &&
-        player.y + player.h >= by &&
-        player.y + player.h - player.vy <= by + 14) {
-      player.y = by - player.h;
-      player.vy = 0;
-      player.jumps = 0;
-    }
-  });
+  
 
   const overPit = isOverPit(player.x + player.w * 0.5);
   if (!overPit && player.y + player.h >= groundY) {
@@ -2108,7 +1855,7 @@ function gameLoop() {
       player.ammo += 5;
       player.stats[item.brand]++;
       playPickupSound();
-      addFloatingText(item.x, item.y, `+5 💵 (${item.brand.toUpperCase()})`, '#4ade80');
+      addFloatingText(item.x, item.y, `+5 💵 (${String(item.brand ?? "").toUpperCase()})`, '#4ade80');
       saveProgressToActiveProfile(false);
       updateHUD();
     }
@@ -3143,46 +2890,7 @@ window.addEventListener('keydown', function(e) {
 
 
 
-<script>
-(function() {
-    const BRANDS = [];
-    window.bag3dSprites = {};
-    BRANDS.forEach(b => {
-        const f = new Image();
-        f.src = `sprites/bags/${b}_front.png?v=3`;
-        window.bag3dSprites[b] = { front: f };
-    });
 
-    window.draw3dFloatingBag = function(ctx, item, sx, sy) {
-        const brand = (item.brand || "lacoste").toLowerCase();
-        const sprites = window.bag3dSprites[brand];
-        if (!sprites || !sprites.front || !sprites.front.complete || !sprites.front.naturalWidth) {
-            return false;
-        }
-
-        const t = performance.now() * 0.001;
-        const phase = (item.x || 0) * 0.02;
-
-        // Плавное парение над мостиком и дорогой
-        const floatY = Math.sin(t * 2.6 + phase) * 3.5;
-
-        // Плавное 3D-вращение узнаваемой лицевой модельки сумки
-        const angle = (t * 2.0 + phase) % (Math.PI * 2);
-        const scaleX = 0.28 + 0.72 * Math.abs(Math.cos(angle));
-
-        const size = 38;
-        const cx = sx + 18;
-        const cy = sy + 12 + floatY;
-
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.scale(scaleX, 1);
-        ctx.drawImage(sprites.front, -size / 2, -size / 2, size, size);
-        ctx.restore();
-        return true;
-    };
-})();
-</script>
 
 <!-- Окно настроек звука -->
 <div id="settingsModal" style="

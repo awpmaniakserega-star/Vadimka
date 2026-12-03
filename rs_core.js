@@ -4,11 +4,10 @@
   window.RS_STATE = window.RS_STATE || {
     level: 1, hp: 20, maxHp: 20, exp: 0, expToNext: 100,
     facing: 1, atkCd: 0, paused: false, muted: false,
-    controls: { mode: saved.mode || 'auto', pcAttackKey: saved.pcAttackKey || 'Mouse0' },
+    controls: { mode: saved.mode || 'joystick', pcAttackKey: saved.pcAttackKey || 'Mouse0' },
     input: { left: false, right: false }
   };
 
-  // Глобальный контроль Web Audio API для полного выключения/включения звука
   const audioContexts = [];
   const OrigAudioCtx = window.AudioContext || window.webkitAudioContext;
   if (OrigAudioCtx && !OrigAudioCtx._rsPatched) {
@@ -27,11 +26,9 @@
     if (window.webkitAudioContext) window.webkitAudioContext = PatchedAudioCtx;
   }
 
-  // Заморозка requestAnimationFrame во время паузы (кроме самого цикла интерфейса паузы)
   const origRAF = window.requestAnimationFrame.bind(window);
   const queuedDuringPause = [];
   let rafPatched = false;
-
   function patchRAF() {
     if (rafPatched) return;
     rafPatched = true;
@@ -43,19 +40,14 @@
       return origRAF(cb);
     };
   }
-
   function flushPausedRAF() {
-    while (queuedDuringPause.length > 0) {
-      const fn = queuedDuringPause.shift();
-      origRAF(fn);
-    }
+    while (queuedDuringPause.length > 0) origRAF(queuedDuringPause.shift());
   }
-
   patchRAF();
 
   const style = document.createElement('style');
   style.textContent = `
-    #bagStats,#bagsPanel,#scoreBox,.bag-counter,[id*="bagStat"],[id*="lootStat"],#brandsDisplay{display:none!important}
+    #hud,#btnJump,#btnMoney,#heroTauntBtn,#tauntBtn,#bagStats,#bagsPanel,#scoreBox,.bag-counter,#brandsDisplay{display:none!important;pointer-events:none!important}
     #rsHud{position:fixed;top:12px;left:12px;z-index:9500;background:rgba(14,17,26,.92);border:2px solid #fc0;border-radius:14px;padding:8px 14px;color:#fff;font-family:sans-serif;min-width:190px;display:none;pointer-events:auto}
     #rsHudTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:13px;margin-bottom:6px;color:#fc0}
     #rsHudFsBtn{width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,204,0,.6);background:rgba(255,255,255,.1);padding:4px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
@@ -113,18 +105,17 @@
     window.RS_STATE.muted = muted;
     document.querySelectorAll('audio, video').forEach(media => {
       media.muted = muted;
-      if (muted) {
-        try { media.pause(); } catch (_) {}
-      }
+      if (muted) { try { media.pause(); } catch (_) {} }
     });
     audioContexts.forEach(ctx => {
       if (!ctx) return;
       if (muted && typeof ctx.suspend === 'function') ctx.suspend().catch(() => {});
       else if (!muted && typeof ctx.resume === 'function') ctx.resume().catch(() => {});
     });
-    if (typeof window.isMuted !== 'undefined') window.isMuted = muted;
-    if (typeof window.soundMuted !== 'undefined') window.soundMuted = muted;
-    if (typeof window.audioMuted !== 'undefined') window.audioMuted = muted;
+    if (typeof window.setMasterAudio === 'function') {
+      const st = window.getMasterAudioState ? window.getMasterAudioState() : { vol: 70 };
+      window.setMasterAudio(muted ? 0 : (st.vol || 70), muted);
+    }
     const soundBtn = document.getElementById('rsSoundBtn');
     if (soundBtn) soundBtn.textContent = muted ? '🔇 ЗВУК: ВЫКЛ' : '🔊 ЗВУК: ВКЛ';
   }
@@ -132,44 +123,31 @@
   function setPaused(val) {
     window.RS_STATE.paused = val;
     pauseModal.style.display = val ? 'flex' : 'none';
-    if (typeof window.isPaused !== 'undefined') window.isPaused = val;
-    if (typeof window.gamePaused !== 'undefined') window.gamePaused = val;
     if (!val) flushPausedRAF();
   }
 
   function goToMainMenu() {
     setPaused(false);
     const menu = document.getElementById('mainMenu');
-    if (menu) {
-      menu.style.display = 'flex';
-      menu.classList.remove('hidden');
-    }
+    if (menu) { menu.style.display = 'flex'; menu.classList.remove('hidden'); }
     if (typeof window.gameRunning !== 'undefined') window.gameRunning = false;
   }
 
-  pauseBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    setPaused(!window.RS_STATE.paused);
-  });
+  pauseBtn.addEventListener('click', e => { e.stopPropagation(); setPaused(!window.RS_STATE.paused); });
   document.getElementById('rsResumeBtn').addEventListener('click', () => setPaused(false));
   document.getElementById('rsSoundBtn').addEventListener('click', () => syncMuteState(!window.RS_STATE.muted));
   document.getElementById('rsMenuBtn').addEventListener('click', goToMainMenu);
 
-  document.getElementById('rsHudFsBtn').addEventListener('click', (e) => {
+  document.getElementById('rsHudFsBtn').addEventListener('click', e => {
     e.stopPropagation();
-    if (typeof window.toggleGameFullscreen === 'function') {
-      window.toggleGameFullscreen(e);
-    } else if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else if (document.fullscreenElement && document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
-    }
+    if (typeof window.toggleGameFullscreen === 'function') window.toggleGameFullscreen(e);
+    else if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
   });
 
   function jump() {
     if (window.RS_STATE.paused) return;
-    if (typeof window.jump === 'function') window.jump();
-    else if (typeof window.doJump === 'function') window.doJump();
+    if (typeof window.triggerJump === 'function') window.triggerJump();
     else window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' }));
   }
 
@@ -178,8 +156,7 @@
     const s = window.RS_STATE;
     if (s.atkCd > 0) return;
     s.atkCd = 18;
-    if (typeof window.throwMoney === 'function') window.throwMoney();
-    else if (typeof window.playerAttack === 'function') window.playerAttack();
+    if (typeof window.triggerMoneyThrow === 'function') window.triggerMoneyThrow();
     else if (window.hero3dAnimEngine && window.hero3dAnimEngine.triggerThrow) window.hero3dAnimEngine.triggerThrow();
   }
 
@@ -206,8 +183,8 @@
         const m = r.width * 0.36, d = Math.hypot(dx, dy);
         if (d > m) { dx = dx / d * m; dy = dy / d * m; }
         st.style.transform = `translate(${dx}px,${dy}px)`;
-        window.RS_STATE.input.left = dx < -12;
-        window.RS_STATE.input.right = dx > 12;
+        window.RS_STATE.input.left = dx < -10;
+        window.RS_STATE.input.right = dx > 10;
         if (dy < -28) jump();
       };
       const end = () => { tid = null; st.style.transform = 'translate(0,0)'; window.RS_STATE.input.left = window.RS_STATE.input.right = false; };
@@ -218,12 +195,12 @@
   }
 
   function injectSettings() {
-    const sm = document.getElementById('settingsModal') || Array.from(document.querySelectorAll('div')).find(d => d.id && d.id.toLowerCase().includes('setting') && d.querySelectorAll('button,input').length > 0);
+    const sm = document.getElementById('settingsModal');
     if (!sm || document.getElementById('rsSet')) return;
     const box = document.createElement('div');
     box.id = 'rsSet';
-    box.innerHTML = '<h4>🎮 Управление (RumaniaSwagger)</h4><div class="rs-row"><span>Режим:</span><select id="rsM" class="rs-sel"><option value="auto">Авто</option><option value="pc">ПК (WASD)</option><option value="joystick">Телефон: Джойстик</option><option value="arrows">Телефон: Стрелочки</option></select></div><div class="rs-row"><span>Атака (ПК):</span><select id="rsK" class="rs-sel"><option value="Mouse0">ЛКМ (Мышь)</option><option value="KeyF">Клавиша F</option><option value="KeyE">Клавиша E</option><option value="KeyJ">Клавиша J</option><option value="Enter">Enter</option></select></div>';
-    (sm.querySelector('.modal-content,.settings-box,div') || sm).appendChild(box);
+    box.innerHTML = '<h4>🎮 Управление (RumaniaSwagger)</h4><div class="rs-row"><span>Режим:</span><select id="rsM" class="rs-sel"><option value="joystick">Телефон: Джойстик</option><option value="arrows">Телефон: Стрелочки</option><option value="pc">ПК (WASD)</option><option value="auto">Авто</option></select></div><div class="rs-row"><span>Атака (ПК):</span><select id="rsK" class="rs-sel"><option value="Mouse0">ЛКМ (Мышь)</option><option value="KeyF">Клавиша F</option><option value="KeyE">Клавиша E</option><option value="KeyJ">Клавиша J</option><option value="Enter">Enter</option></select></div>';
+    (sm.querySelector('div') || sm).appendChild(box);
     const m = document.getElementById('rsM'), k = document.getElementById('rsK');
     m.value = window.RS_STATE.controls.mode; k.value = window.RS_STATE.controls.pcAttackKey;
     m.onchange = () => { window.RS_STATE.controls.mode = m.value; localStorage.setItem('rs_controls_v1', JSON.stringify(window.RS_STATE.controls)); renderTouch(); };
