@@ -3591,6 +3591,8 @@ setInterval(function() {
 
 
 
+
+
 <script id="hero3dAnimEngine">
 (function(){
   const SETS = {
@@ -3635,7 +3637,7 @@ setInterval(function() {
   function loadBank(paths) {
     return paths.map((src) => {
       const img = new Image();
-      img.src = src + '?v=3d_blend_1';
+      img.src = src + '?v=3d_clean_single_1';
       return img;
     });
   }
@@ -3652,22 +3654,21 @@ setInterval(function() {
     return Boolean(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0);
   }
 
-  function hasBankReady(name, minCount = 1) {
+  function hasBankReady(name) {
     const arr = bank[name];
-    if (!arr) return false;
-    return arr.filter(isReady).length >= minCount;
+    return Boolean(arr && arr.some(isReady));
   }
 
+  const TAUNT_COOLDOWN_MS = 5000;
+
   window.hero3dState = {
-    tauntTimer: 0,
-    tauntDuration: 60,
-    talkTimer: 0,
-    talkDuration: 36,
-    throwTimer: 0,
-    throwDuration: 26,
-    phase: 0,
-    prevFrame: null,
-    prevAlpha: 0,
+    tauntLeftMs: 0,
+    tauntAnimMs: 0,
+    tauntAnimTotalMs: 950,
+    talkLeftMs: 0,
+    throwLeftMs: 0,
+    throwTotalMs: 420,
+    runPhaseMs: 0,
     lastTime: performance.now()
   };
 
@@ -3686,55 +3687,81 @@ setInterval(function() {
   window.triggerHeroTaunt = function() {
     if (!isActiveRun()) return;
     const st = window.hero3dState;
-    if (st.tauntTimer > 8) return;
-    st.tauntDuration = 60;
-    st.tauntTimer = 60;
-    st.talkDuration = 36;
-    st.talkTimer = 36;
+    if (st.tauntLeftMs > 0) return;
+
+    st.tauntLeftMs = TAUNT_COOLDOWN_MS;
+    st.tauntAnimMs = st.tauntAnimTotalMs;
+    st.talkLeftMs = Math.max(st.talkLeftMs, 650);
+
     if (typeof addFloatingText === 'function' && typeof player !== 'undefined' && player) {
       const lines = ['😏 Эй, куда?!', '😂 Ха-ха, мимо!', '💸 Держи кэш!', '🔥 Румынский 3D!'];
       addFloatingText(player.x, player.y - 38, lines[Math.floor(Math.random() * lines.length)], '#fde047');
     }
+    updateTauntButtonUI();
   };
 
-  window.triggerHeroVoiceMouth = function(ticks) {
+  window.triggerHeroVoiceMouth = function(ms) {
     if (!isActiveRun()) return;
     const st = window.hero3dState;
-    const dur = ticks || 36;
-    st.talkDuration = dur;
-    st.talkTimer = Math.max(st.talkTimer, dur);
+    st.talkLeftMs = Math.max(st.talkLeftMs, ms || 600);
   };
 
-  function ensureTauntButton() {
-    let btn = document.getElementById('heroTauntBtn');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'heroTauntBtn';
-      btn.type = 'button';
+  function updateTauntButtonUI() {
+    const btn = document.getElementById('heroTauntBtn');
+    if (!btn) return;
+    const active = isActiveRun();
+    btn.style.display = active ? 'inline-flex' : 'none';
+    if (!active) return;
+
+    const leftMs = window.hero3dState.tauntLeftMs || 0;
+    if (leftMs > 0) {
+      const sec = Math.ceil(leftMs / 1000);
+      btn.disabled = true;
+      btn.style.opacity = '0.62';
+      btn.textContent = `⏳ ${sec}с`;
+    } else {
+      btn.disabled = false;
+      btn.style.opacity = '1';
       btn.textContent = '😏 НАСМЕШКА';
-      btn.style.cssText = [
-        'display:none',
-        'position:fixed',
-        'left:18px',
-        'bottom:118px',
-        'z-index:45',
-        'padding:9px 14px',
-        'border-radius:14px',
-        'border:1.5px solid rgba(253,224,71,0.8)',
-        'background:rgba(18,16,32,0.86)',
-        'color:#fde047',
-        'font-weight:800',
-        'font-size:12px',
-        'cursor:pointer',
-        'box-shadow:0 4px 14px rgba(0,0,0,0.45)'
-      ].join(';');
-      btn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        window.triggerHeroTaunt();
-      });
-      document.body.appendChild(btn);
     }
-    btn.style.display = isActiveRun() ? 'inline-flex' : 'none';
+  }
+
+  function ensureTauntButton() {
+    if (document.getElementById('heroTauntBtn')) {
+      updateTauntButtonUI();
+      return;
+    }
+    const btn = document.createElement('button');
+    btn.id = 'heroTauntBtn';
+    btn.type = 'button';
+    btn.textContent = '😏 НАСМЕШКА';
+    btn.style.cssText = [
+      'display:none',
+      'position:fixed',
+      'left:18px',
+      'bottom:118px',
+      'z-index:80',
+      'padding:9px 14px',
+      'border-radius:14px',
+      'border:1.5px solid rgba(253,224,71,0.85)',
+      'background:rgba(18,16,32,0.90)',
+      'color:#fde047',
+      'font-weight:800',
+      'font-size:12px',
+      'cursor:pointer',
+      'touch-action:manipulation',
+      'box-shadow:0 4px 14px rgba(0,0,0,0.45)'
+    ].join(';');
+
+    const handlePress = (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      window.triggerHeroTaunt();
+    };
+    btn.addEventListener('pointerdown', handlePress, { passive: false });
+    btn.addEventListener('click', handlePress);
+    document.body.appendChild(btn);
+    updateTauntButtonUI();
   }
 
   window.addEventListener('keydown', (e) => {
@@ -3747,7 +3774,7 @@ setInterval(function() {
   if (typeof drawPlayer === 'function' && !drawPlayer._h3dDisabled) {
     const origDrawPlayer = drawPlayer;
     drawPlayer = function() {
-      if (isActiveRun() && hasBankReady('run', 1)) {
+      if (isActiveRun() && hasBankReady('run')) {
         return;
       }
       return origDrawPlayer.apply(this, arguments);
@@ -3759,10 +3786,8 @@ setInterval(function() {
     const origThrow = triggerMoneyThrow;
     triggerMoneyThrow = function() {
       const st = window.hero3dState;
-      st.throwDuration = 26;
-      st.throwTimer = 26;
-      st.talkDuration = 22;
-      st.talkTimer = Math.max(st.talkTimer, 22);
+      st.throwLeftMs = st.throwTotalMs;
+      st.talkLeftMs = Math.max(st.talkLeftMs, 360);
       return origThrow.apply(this, arguments);
     };
     triggerMoneyThrow._h3dHooked = true;
@@ -3772,32 +3797,34 @@ setInterval(function() {
     const origSpeak = speakDaiGroshei;
     speakDaiGroshei = function() {
       const st = window.hero3dState;
-      st.talkDuration = 36;
-      st.talkTimer = Math.max(st.talkTimer, 36);
+      st.talkLeftMs = Math.max(st.talkLeftMs, 650);
       return origSpeak.apply(this, arguments);
     };
     speakDaiGroshei._h3dHooked = true;
   }
 
-  function pickSmoothFrame(st, dtTicks) {
+  function pickSingleFrame(st, dtMs) {
+    st.tauntLeftMs = Math.max(0, st.tauntLeftMs - dtMs);
+    st.tauntAnimMs = Math.max(0, st.tauntAnimMs - dtMs);
+    st.talkLeftMs = Math.max(0, st.talkLeftMs - dtMs);
+    st.throwLeftMs = Math.max(0, st.throwLeftMs - dtMs);
+
     const isAir = (typeof groundY !== 'undefined' && typeof player !== 'undefined' && player && player.y + player.h < groundY - 4)
       || (typeof player !== 'undefined' && player && player.jumps > 0 && Math.abs(player.vy) > 0.5);
 
-    if (st.tauntTimer > 0 && hasBankReady('taunt', 1)) {
-      st.tauntTimer = Math.max(0, st.tauntTimer - dtTicks);
-      const progress = 1 - (st.tauntTimer / Math.max(1, st.tauntDuration));
+    if (st.tauntAnimMs > 0 && hasBankReady('taunt')) {
+      const progress = 1 - (st.tauntAnimMs / Math.max(1, st.tauntAnimTotalMs));
       const idx = Math.min(bank.taunt.length - 1, Math.floor(progress * bank.taunt.length));
       return bank.taunt[idx];
     }
 
-    if (st.throwTimer > 0 && hasBankReady('throw', 1)) {
-      st.throwTimer = Math.max(0, st.throwTimer - dtTicks);
-      const progress = 1 - (st.throwTimer / Math.max(1, st.throwDuration));
+    if (st.throwLeftMs > 0 && hasBankReady('throw')) {
+      const progress = 1 - (st.throwLeftMs / Math.max(1, st.throwTotalMs));
       const idx = Math.min(bank.throw.length - 1, Math.floor(progress * bank.throw.length));
       return bank.throw[idx];
     }
 
-    if (isAir && hasBankReady('jump', 1)) {
+    if (isAir && hasBankReady('jump')) {
       let jIdx = 1;
       if (player.jumps >= 2) jIdx = 2;
       else if (player.vy > 2.0) jIdx = 3;
@@ -3806,16 +3833,15 @@ setInterval(function() {
       return bank.jump[Math.min(bank.jump.length - 1, jIdx)];
     }
 
-    if (st.talkTimer > 0 && hasBankReady('mouth', 1)) {
-      st.talkTimer = Math.max(0, st.talkTimer - dtTicks);
-      st.phase += dtTicks / 5.5;
-      const idx = Math.floor(st.phase) % bank.mouth.length;
+    if (st.talkLeftMs > 0 && hasBankReady('mouth')) {
+      st.runPhaseMs += dtMs;
+      const idx = Math.floor(st.runPhaseMs / 110) % bank.mouth.length;
       return bank.mouth[idx];
     }
 
-    if (hasBankReady('run', 1)) {
-      st.phase += dtTicks / 6.5;
-      const idx = Math.floor(st.phase) % bank.run.length;
+    if (hasBankReady('run')) {
+      st.runPhaseMs += dtMs;
+      const idx = Math.floor(st.runPhaseMs / 115) % bank.run.length;
       return bank.run[idx];
     }
 
@@ -3829,18 +3855,17 @@ setInterval(function() {
 
     const st = window.hero3dState;
     const now = performance.now();
-    const dtMs = Math.min(40, Math.max(6, now - st.lastTime));
+    const dtMs = Math.min(50, Math.max(4, now - st.lastTime));
     st.lastTime = now;
-    const dtTicks = dtMs / 16.667;
 
-    const frame = pickSmoothFrame(st, dtTicks);
+    const frame = pickSingleFrame(st, dtMs);
     if (!isReady(frame)) return;
 
     const camX = (typeof cameraX !== 'undefined') ? cameraX : 0;
     const px = player.x - camX;
     const py = player.y;
 
-    const drawH = Math.round(player.h * 1.24);
+    const drawH = Math.round(player.h * 1.22);
     const ratio = frame.naturalWidth / frame.naturalHeight;
     const drawW = Math.round(drawH * ratio);
     const dx = Math.round(px + (player.w - drawW) * 0.5);
@@ -3849,29 +3874,19 @@ setInterval(function() {
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-
-    if (player.invulnTimer > 0 && Math.floor(st.phase * 2) % 2 === 0) {
+    if (player.invulnTimer > 0 && Math.floor(st.runPhaseMs / 75) % 2 === 0) {
       ctx.globalAlpha = 0.65;
+    } else {
+      ctx.globalAlpha = 1;
     }
-
-    // Мягкий кроссфейд между предыдущим и текущим кадром для плавной смены без резких скачков
-    if (isReady(st.prevFrame) && st.prevFrame !== frame) {
-      const subFrac = st.phase - Math.floor(st.phase);
-      const blendPrev = Math.max(0, 0.35 * (1 - subFrac));
-      if (blendPrev > 0.02) {
-        ctx.globalAlpha = blendPrev;
-        ctx.drawImage(st.prevFrame, dx, dy, drawW, drawH);
-      }
-    }
-
-    ctx.globalAlpha = (player.invulnTimer > 0 && Math.floor(st.phase * 2) % 2 === 0) ? 0.65 : 1;
     ctx.drawImage(frame, dx, dy, drawW, drawH);
     ctx.restore();
-
-    st.prevFrame = frame;
   };
 
-  setInterval(ensureTauntButton, 200);
+  setInterval(() => {
+    ensureTauntButton();
+    updateTauntButtonUI();
+  }, 150);
 })();
 </script>
 
