@@ -47,9 +47,20 @@
   #shopScreen.open { display:flex; }
   .shop-top { display:flex; justify-content:space-between; align-items:center; background:rgba(12,16,26,0.82); padding:8px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); }
   .shop-top h2 { margin:0; font-size:18px; color:var(--accent); }
-  .shop-scene { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:210px; margin:8px 0; }
-  #keeperSprite { width:136px; height:136px; object-fit:contain; margin-bottom:-14px; z-index:2; transition:opacity 0.22s ease, transform 0.35s ease; will-change:opacity,transform; }
-  #shopCounter { max-width:92%; max-height:86px; width:auto; height:auto; object-fit:contain; z-index:3; filter:drop-shadow(0 8px 14px rgba(0,0,0,0.75)); }
+  \.shop-scene {
+      position:relative; flex:1; display:flex; flex-direction:column;
+      align-items:center; justify-content:flex-end; min-height:125px; margin:4px 0;
+    }
+  #keeperSprite {
+      max-width:112px; max-height:94px; width:auto; height:auto;
+      object-fit:contain; margin-bottom:-18px; z-index:2;
+      transition:opacity 0.25s ease-in-out, transform 0.35s ease-in-out;
+    }
+  #shopCounter {
+      max-width:250px; max-height:66px; width:auto; height:auto;
+      object-fit:contain; z-index:3;
+      filter:drop-shadow(0 6px 12px rgba(0,0,0,0.75));
+    }
   .empty-slots { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:rgba(12,16,26,0.85); padding:10px; border-radius:14px; border:1px solid rgba(255,255,255,0.14); }
   .empty-slot { height:62px; border-radius:10px; border:1px dashed rgba(255,255,255,0.24); background:rgba(255,255,255,0.03); display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,0.35); font-size:12px; }
 
@@ -108,7 +119,7 @@
       <button class="btn secondary" id="closeShop" style="padding:6px 12px;font-size:13px;">Назад</button>
     </div>
     <div class="shop-scene">
-      <img id="keeperSprite" src="sprites/keeper/frame_0.png?v=exact4" alt="Продавец" onerror="this.src='shop_keeper.png'" />
+      <img id="keeperSprite" src="sprites/keeper/frame_0.png?v=tablefit1" alt="Продавец" onerror="this.src='shop_keeper.png'" />
       <img id="shopCounter" src="sprites/shop_table_clean.png?v=clean3" alt="Столик" onerror="this.src='shop_table.jpg'" />
     </div>
     <div class="empty-slots">
@@ -156,7 +167,7 @@
   const seagullWalk = [1,2,3,4].map(i => loadImg(`seagull/walk_${i}.png`));
   const seagullFly = [1,2,3].map(i => loadImg(`seagull/fly_${i}.png`));
   const heroFrames = [1,2,3,4,5,6].map(i => loadImg(`sprites/hero3d/frames/run_${i}.png`));
-  const keeperFrames = [0,1,2,3].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=exact4`));
+  const keeperFrames = [0,1,2,3].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=tablefit1`));
   // Последовательность кадров продавца (можно менять порядок индексов под цифры/буквы на спрайте)
   const keeperSequence = [0, 1, 2, 3, 4, 5];
 
