@@ -73,6 +73,10 @@
   .empty-slots { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:rgba(12,16,26,0.85); padding:10px; border-radius:14px; border:1px solid rgba(255,255,255,0.14); }
   .empty-slot { height:62px; border-radius:10px; border:1px dashed rgba(255,255,255,0.24); background:rgba(255,255,255,0.03); display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,0.35); font-size:12px; }
 
+  .level-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  .level-btn { border:1px solid rgba(255,255,255,0.18); border-radius:10px; padding:10px 6px; font-size:13px; font-weight:800; background:rgba(25,33,52,0.92); color:var(--text); cursor:pointer; }
+  .level-btn.unlocked { border-color:var(--accent); color:var(--accent); }
+  .level-btn.locked { opacity:0.48; cursor:not-allowed; background:rgba(15,18,26,0.7); color:#94a3b8; }
   .modal { position:absolute; inset:0; z-index:35; display:none; align-items:center; justify-content:center; padding:14px; background:rgba(0,0,0,0.72); }
   .modal.open { display:flex; }
   .modal-card { width:100%; max-width:360px; background:#121724; border:1px solid rgba(255,255,255,0.16); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px; }
@@ -138,6 +142,12 @@
       <div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div>
     </div>
   </div>
+  <div class="modal" id="levelModal">
+    <div class="modal-card">
+      <div class="modal-head"><h2>Выбор уровня</h2><button class="btn secondary" id="closeLevels" style="padding:5px 10px;">✕</button></div>
+      <div class="level-grid" id="levelGrid"></div>
+    </div>
+  </div>
   <div class="modal" id="settingsModal">
     <div class="modal-card">
       <div class="modal-head"><h2>Настройки</h2><button class="btn secondary" id="closeSettings" style="padding:5px 10px;">✕</button></div>
@@ -174,9 +184,7 @@
   const isLandscape = () => window.innerWidth > window.innerHeight;
   const loadImg = (src) => { const img = new Image(); img.src = src; return img; };
 
-  const bgImg = loadImg("menu_bg.jpg");
-  const seagullWalk = [1,2,3,4].map(i => loadImg(`seagull/walk_${i}.png`));
-  const seagullFly = [1,2,3].map(i => loadImg(`seagull/fly_${i}.png`));
+  const levelBgImg = loadImg("Castle_location.gif");
   const heroFrames = [1,2,3,4,5,6].map(i => loadImg(`sprites/hero3d/frames/run_${i}.png`));
   const keeperFrames = [0,1,2,3].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=clean_island1`));
   // Последовательность кадров продавца (можно менять порядок индексов под цифры/буквы на спрайте)
@@ -185,7 +193,7 @@
   let shopMusic = null;
   try { shopMusic = new Audio("Sound/shop_music.mp3"); shopMusic.loop = true; } catch (e) {}
 
-  const state = { running:false, paused:false, autoPausedByRot:false, shopOpen:false, controlMode:"auto", soundEnabled:true, volume:0.6, wave:1, lastTime:0, runAnimTime:0, worldTime:0, moving:false, attacks:[], seagulls:[], spawnTimer:0.7 };
+  const state = { running:false, paused:false, autoPausedByRot:false, shopOpen:false, controlMode:"auto", soundEnabled:true, volume:0.6, wave:1, currentLevel:1, unlockedLevels:1, cameraX:0, levelWidth:1800, lastTime:0, runAnimTime:0, worldTime:0, moving:false, attacks:[] };
   const player = { x:70, y:0, w:54, h:72, vx:0, vy:0, speed:230, jumpSpeed:540, hp:20, maxHp:20, level:1, exp:0, expToNext:50, dmg:10, attackCooldown:0, facing:1, onGround:false };
   const input = { left:false, right:false, up:false, attack:false };
 
@@ -234,19 +242,43 @@
     document.getElementById("expBar").style.width = `${Math.max(0, Math.min(100, (player.exp / player.expToNext) * 100))}%`;
     document.getElementById("hudWave").textContent = `Волна ${state.wave}`;
   }
-  function spawnSeagull() {
-    const w = stage.clientWidth, floorY = getFloorY(), size = 48, onGround = Math.random() < 0.4;
-    state.seagulls.push({ x:w + size, y:onGround ? floorY - size : floorY - size - 35 - Math.random() * 100, w:size, h:size, vx:-(125 + state.wave * 14), hp:10 + state.wave * 4, phase:Math.random() * Math.PI * 2, onGround });
+  function renderLevelGrid() {
+    const grid = document.getElementById("levelGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    for (let lvl = 1; lvl <= 10; lvl++) {
+      const unlocked = lvl <= state.unlockedLevels;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "level-btn " + (unlocked ? "unlocked" : "locked");
+      btn.textContent = unlocked ? String(lvl) : `🔒 ${lvl}`;
+      btn.disabled = !unlocked;
+      btn.addEventListener("click", () => {
+        if (!unlocked) return;
+        startLevel(lvl);
+      });
+      grid.appendChild(btn);
+    }
   }
-  function resetRun() {
-    player.level = 1; player.maxHp = 20; player.hp = 20; player.exp = 0; player.expToNext = 50; player.dmg = 10;
-    player.x = 70; player.y = getFloorY() - player.h; player.vx = 0; player.vy = 0; player.attackCooldown = 0;
-    state.wave = 1; state.moving = false; state.runAnimTime = 0; state.seagulls = []; state.attacks = []; state.spawnTimer = 0.5;
-    spawnSeagull(); updateHud();
-  }
-  function startGame() {
+  function openLevelSelect() {
     if (!isLandscape()) { handleOrientation(); return; }
-    resetRun(); state.running = true; state.paused = false; state.autoPausedByRot = false;
+    renderLevelGrid();
+    document.getElementById("levelModal").classList.add("open");
+  }
+  function closeLevelSelect() {
+    document.getElementById("levelModal").classList.remove("open");
+  }
+  function resetRun(lvl = 1) {
+    player.level = 1; player.maxHp = 20; player.hp = 20; player.exp = 0; player.expToNext = 50; player.dmg = 10;
+    player.x = 90; player.y = getFloorY() - player.h; player.vx = 0; player.vy = 0; player.attackCooldown = 0;
+    state.currentLevel = lvl; state.wave = lvl; state.cameraX = 0; state.levelWidth = Math.max(stage.clientWidth * 2, 1600);
+    state.moving = false; state.runAnimTime = 0; state.attacks = []; updateHud();
+  }
+  function startLevel(lvl = 1) {
+    if (!isLandscape()) { handleOrientation(); return; }
+    closeLevelSelect();
+    resetRun(lvl);
+    state.running = true; state.paused = false; state.autoPausedByRot = false;
     document.getElementById("mainMenu").classList.add("hidden");
     document.getElementById("hud").classList.add("active");
     document.getElementById("pauseModal").classList.remove("open");
@@ -304,7 +336,7 @@
   }, 850);
 
   document.getElementById("btnFullscreenToggle").addEventListener("click", async () => { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch (e) {} });
-  document.getElementById("btnStart").addEventListener("click", startGame);
+  document.getElementById("btnStart").addEventListener("click", openLevelSelect);
   document.getElementById("btnPause").addEventListener("click", () => setPaused(true));
   document.getElementById("btnResume").addEventListener("click", () => setPaused(false));
   document.getElementById("btnPauseShop").addEventListener("click", () => openShop(true));
@@ -313,6 +345,7 @@
   document.getElementById("closeShop").addEventListener("click", () => openShop(false));
   document.getElementById("btnOpenSettings").addEventListener("click", () => document.getElementById("settingsModal").classList.add("open"));
   document.getElementById("closeSettings").addEventListener("click", () => document.getElementById("settingsModal").classList.remove("open"));
+  document.getElementById("closeLevels").addEventListener("click", closeLevelSelect);
   document.getElementById("controlModeSelect").addEventListener("change", (e) => { state.controlMode = e.target.value; updateTouch(); });
   document.getElementById("soundEnabled").addEventListener("change", (e) => { state.soundEnabled = e.target.checked; syncShopMusic(); });
   document.getElementById("soundVolume").addEventListener("input", (e) => { state.volume = parseFloat(e.target.value); syncShopMusic(); });
@@ -347,28 +380,21 @@
     const w = stage.clientWidth, floorY = getFloorY(), moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     state.moving = moveX !== 0;
     if (state.moving) { player.facing = moveX; state.runAnimTime += dt; }
-    player.x = Math.max(8, Math.min(w - player.w - 8, player.x + moveX * player.speed * dt));
     if (input.up && player.onGround) { player.vy = -player.jumpSpeed; player.onGround = false; }
     if (input.attack) triggerAttack();
     player.vy += 1450 * dt; player.y += player.vy * dt;
     if (player.y + player.h >= floorY) { player.y = floorY - player.h; player.vy = 0; player.onGround = true; }
     if (player.attackCooldown > 0) player.attackCooldown -= dt;
 
-    state.spawnTimer -= dt;
-    if (state.spawnTimer <= 0) { spawnSeagull(); state.spawnTimer = Math.max(0.85, 1.7 - state.wave * 0.1); }
+    player.x = Math.max(8, Math.min(state.levelWidth - player.w - 8, player.x + moveX * player.speed * dt));
+    const targetCam = Math.max(0, Math.min(Math.max(0, state.levelWidth - w), player.x - w * 0.35));
+    state.cameraX += (targetCam - state.cameraX) * Math.min(1, dt * 10);
 
-    for (let i = state.attacks.length - 1; i >= 0; i--) { const a = state.attacks[i]; a.x += a.vx * dt; a.life -= dt; if (a.life <= 0 || a.x < -40 || a.x > w + 40) state.attacks.splice(i, 1); }
-    for (let i = state.seagulls.length - 1; i >= 0; i--) {
-      const s = state.seagulls[i]; s.phase += dt * 4.5; s.x += s.vx * dt;
-      if (!s.onGround) s.y += Math.sin(s.phase) * 28 * dt;
-      else s.y = floorY - s.h;
-      let killed = false;
-      for (let j = state.attacks.length - 1; j >= 0; j--) {
-        if (hit(state.attacks[j], s)) { s.hp -= state.attacks[j].dmg; state.attacks.splice(j, 1); if (s.hp <= 0) { killed = true; gainExp(12); break; } }
-      }
-      if (killed) { state.seagulls.splice(i, 1); continue; }
-      if (hit(player, s)) { player.hp -= 5; s.x -= 50; updateHud(); if (player.hp <= 0) { backToMenu(); return; } }
-      if (s.x + s.w < -60) state.seagulls.splice(i, 1);
+    for (let i = state.attacks.length - 1; i >= 0; i--) {
+      const a = state.attacks[i];
+      a.x += a.vx * dt;
+      a.life -= dt;
+      if (a.life <= 0 || a.x < state.cameraX - 60 || a.x > state.cameraX + w + 60) state.attacks.splice(i, 1);
     }
   }
 
@@ -376,29 +402,22 @@
     if (!isLandscape()) return;
     const w = stage.clientWidth, h = stage.clientHeight, floorY = getFloorY();
     ctx.clearRect(0, 0, w, h);
-    if (bgImg.complete && bgImg.naturalWidth > 0) ctx.drawImage(bgImg, 0, 0, w, h);
-    else { ctx.fillStyle = "#141926"; ctx.fillRect(0, 0, w, h); }
+    ctx.fillStyle = "#141926"; ctx.fillRect(0, 0, w, h);
+    if (levelBgImg.complete && levelBgImg.naturalWidth > 0) {
+      const bgW = Math.max(w, state.levelWidth);
+      ctx.drawImage(levelBgImg, -state.cameraX, 0, bgW, h);
+    }
 
     ctx.fillStyle = "rgba(24,28,38,0.88)"; ctx.fillRect(0, floorY, w, h - floorY);
     ctx.fillStyle = "#ffcc00"; ctx.fillRect(0, floorY, w, 3);
 
-    const walkValid = seagullWalk.filter(img => img.complete && img.naturalWidth > 0);
-    const flyValid = seagullFly.filter(img => img.complete && img.naturalWidth > 0);
-    for (const s of state.seagulls) {
-      const pool = s.onGround ? walkValid : flyValid;
-      if (pool.length > 0) {
-        const frame = pool[Math.floor(state.worldTime * 8 + s.phase) % pool.length];
-        ctx.drawImage(frame, s.x, s.y, s.w, s.h);
-      } else {
-        ctx.fillStyle = "#e2e8f0"; ctx.fillRect(s.x, s.y, s.w, s.h);
-      }
-    }
-    for (const a of state.attacks) { ctx.fillStyle = "#ffcc00"; ctx.fillRect(a.x, a.y, a.w, a.h); }
+    for (const a of state.attacks) { ctx.fillStyle = "#ffcc00"; ctx.fillRect(a.x - state.cameraX, a.y, a.w, a.h); }
 
     const valid = heroFrames.filter(img => img.complete && img.naturalWidth > 0);
+    const drawX = player.x - state.cameraX;
     ctx.save();
-    if (player.facing < 0) { ctx.translate(player.x + player.w, player.y); ctx.scale(-1, 1); }
-    else { ctx.translate(player.x, player.y); }
+    if (player.facing < 0) { ctx.translate(drawX + player.w, player.y); ctx.scale(-1, 1); }
+    else { ctx.translate(drawX, player.y); }
     if (valid.length > 0) {
       const fIdx = state.moving ? (Math.floor(state.runAnimTime * 9) % valid.length) : 0;
       ctx.drawImage(valid[fIdx], 0, 0, player.w, player.h);
