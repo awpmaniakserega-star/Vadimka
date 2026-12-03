@@ -1355,6 +1355,16 @@ function resetLevel() {
     medkits.push({ x: mx, y: my, w: 36, h: 38, collected: false, hint: 0 });
   }
 
+  if (typeof window.initSeagullsOnPlatforms === 'function') {
+    window.initSeagullsOnPlatforms(enemies, platforms, groundY);
+  }
+  if (player) {
+    player._artBaseMaxHp = null;
+    player._artAmmoGranted = false;
+  }
+  if (typeof window.applyEquippedArtifactBuffs === 'function') {
+    window.applyEquippedArtifactBuffs(true);
+  }
   lastGroundY = groundY;
   updateHUD();
 }
@@ -1796,7 +1806,7 @@ function gameLoop() {
   const groundY = getGroundY();
   syncGroundShift(groundY);
 
-  player.x += player.vx;
+  player.x += player.vx * (window._artSpeedMult || 1.0);
   player.vy += GRAVITY;
   player.y += player.vy;
   player.runPhase += 0.22;
@@ -1804,55 +1814,15 @@ function gameLoop() {
   if (player.drawPocketTimer > 0) player.drawPocketTimer--;
   if (player.invulnTimer > 0) player.invulnTimer--;
 
-  if (!window._bridgeFloatReady) {
-    window._bridgeFloatReady = true;
-    const rawBridge = new Image();
-    rawBridge.src = 'sprites/bridge_float.png?v=' + Date.now();
-    rawBridge.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = rawBridge.naturalWidth || rawBridge.width;
-      c.height = rawBridge.naturalHeight || rawBridge.height;
-      const g = c.getContext('2d');
-      g.drawImage(rawBridge, 0, 0);
-      const id = g.getImageData(0, 0, c.width, c.height);
-      const d = id.data;
-      let minX = c.width, minY = c.height, maxX = 0, maxY = 0;
-      for (let y = 0; y < c.height; y++) {
-        for (let x = 0; x < c.width; x++) {
-          const i = (y * c.width + x) * 4;
-          const r = d[i], gr = d[i+1], b = d[i+2];
-          if (gr > 140 && gr > r * 1.25 && gr > b * 1.25) {
-            d[i+3] = 0;
-          } else if (d[i+3] > 20) {
-            if (x < minX) minX = x;
-            if (y < minY) minY = y;
-            if (x > maxX) maxX = x;
-            if (y > maxY) maxY = y;
-          }
-        }
-      }
-      g.putImageData(id, 0, 0);
-      if (maxX > minX && maxY > minY) {
-        const trim = document.createElement('canvas');
-        trim.width = maxX - minX + 1;
-        trim.height = maxY - minY + 1;
-        trim.getContext('2d').drawImage(c, minX, minY, trim.width, trim.height, 0, 0, trim.width, trim.height);
-        window._bridgeFloatSprite = trim;
-      } else {
-        window._bridgeFloatSprite = c;
-      }
-    };
-  }
   platforms.forEach(p => {
-    const px = p.x - cameraX;
-    if (window._bridgeFloatSprite) {
-      const sp = window._bridgeFloatSprite;
-      const drawH = Math.max(38, Math.round(p.w * (sp.height / sp.width)));
-      const drawY = p.y - Math.round((drawH - p.h) * 0.35);
-      ctx.drawImage(sp, px - 6, drawY, p.w + 12, drawH);
-    } else {
-      ctx.fillStyle = '#6d4322';
-      ctx.beginPath(); ctx.roundRect(px, p.y, p.w, p.h, 5); ctx.fill();
+    if (player.vy >= 0 &&
+        player.x + player.w * 0.7 > p.x &&
+        player.x + player.w * 0.3 < p.x + p.w &&
+        player.y + player.h >= p.y &&
+        player.y + player.h - player.vy <= p.y + 14) {
+      player.y = p.y - player.h;
+      player.vy = 0;
+      player.jumps = 0;
     }
   });
 
@@ -2106,17 +2076,56 @@ function gameLoop() {
   ctx.clearRect(0, 0, viewW(), viewH());
   drawRomanianCity();
 
+  if (!window._bridgeFloatReady) {
+    window._bridgeFloatReady = true;
+    const rawBridge = new Image();
+    rawBridge.src = 'sprites/bridge_float.png?v=' + Date.now();
+    rawBridge.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = rawBridge.naturalWidth || rawBridge.width;
+      c.height = rawBridge.naturalHeight || rawBridge.height;
+      const g = c.getContext('2d');
+      g.drawImage(rawBridge, 0, 0);
+      const id = g.getImageData(0, 0, c.width, c.height);
+      const d = id.data;
+      let minX = c.width, minY = c.height, maxX = 0, maxY = 0;
+      for (let y = 0; y < c.height; y++) {
+        for (let x = 0; x < c.width; x++) {
+          const i = (y * c.width + x) * 4;
+          const r = d[i], gr = d[i+1], b = d[i+2];
+          if (gr > 135 && gr > r * 1.2 && gr > b * 1.2) {
+            d[i+3] = 0;
+          } else if (d[i+3] > 20) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      g.putImageData(id, 0, 0);
+      if (maxX > minX && maxY > minY) {
+        const trim = document.createElement('canvas');
+        trim.width = maxX - minX + 1;
+        trim.height = maxY - minY + 1;
+        trim.getContext('2d').drawImage(c, minX, minY, trim.width, trim.height, 0, 0, trim.width, trim.height);
+        window._bridgeFloatSprite = trim;
+      } else {
+        window._bridgeFloatSprite = c;
+      }
+    };
+  }
   platforms.forEach(p => {
     const px = p.x - cameraX;
-    ctx.fillStyle = '#6d4322';
-    ctx.beginPath(); ctx.roundRect(px, p.y, p.w, p.h, 5); ctx.fill();
-    if (textures.bridge) {
-      ctx.fillStyle = textures.bridge;
+    if (window._bridgeFloatSprite) {
+      const sp = window._bridgeFloatSprite;
+      const drawH = Math.max(46, Math.round(p.w * (sp.height / sp.width)));
+      const drawY = p.y - Math.round((drawH - p.h) * 0.35);
+      ctx.drawImage(sp, px - 8, drawY, p.w + 16, drawH);
+    } else {
+      ctx.fillStyle = '#6d4322';
       ctx.beginPath(); ctx.roundRect(px, p.y, p.w, p.h, 5); ctx.fill();
     }
-    ctx.strokeStyle = '#fcd116';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(px, p.y, p.w, p.h);
   });
 
   items.forEach(it => { if (!it.collected) drawBrandItem(it); });
@@ -3489,6 +3498,7 @@ setInterval(function() {
     }
 
     if (showToast && typeof addFloatingText === 'function' && typeof player !== 'undefined' && player) {
+      if (typeof updateHUD === 'function') updateHUD();
       addFloatingText(player.x, player.y - 42, '✨ БАФ: ' + art.name, '#fde047');
     }
   };
