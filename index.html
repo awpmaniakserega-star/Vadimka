@@ -1293,17 +1293,34 @@ function resetLevel() {
   }
 
   const brands = ['lacoste', 'versace', 'gucci'];
-  for (let x = 520; x < currentLevelCfg.length - 600; x += 480) {
-    if (!pits.some(p => x > p.x - 130 && x < p.x + p.w + 130)) {
-      if (Math.random() > 0.35) {
-        const pw = 150 + Math.random() * 70;
-        const py = groundY - (110 + Math.random() * 60);
-        platforms.push({ x, y: py, w: pw, h: 20 });
-        const b = brands[Math.floor(Math.random() * brands.length)];
-        items.push({ x: x + pw / 2 - 18, y: py - 42, w: 36, h: 36, brand: b, isWallet: false, collected: false });
-      }
-      const b2 = brands[Math.floor(Math.random() * brands.length)];
-      if (!pits.some(p => (x + 254) > p.x - 24 && (x + 202) < p.x + p.w + 24)) { items.push({ x: x + 210, y: groundY - 40, w: 36, h: 36, brand: b2, isWallet: false, collected: false }); }
+  let platIdx = 0;
+  let lastPlatEnd = 260;
+  for (let baseX = 620; baseX < currentLevelCfg.length - 650; baseX += 700) {
+    const pw = 165 + ((platIdx * 37) % 45);
+    const py = groundY - (115 + ((platIdx * 29) % 40));
+    let px = baseX + ((platIdx % 2 === 0 ? 1 : -1) * 35);
+
+    // Если мост попадает на яму — аккуратно сдвигаем его за край ямы, а не удаляем
+    const hitPit = pits.find(p => px + pw > p.x - 90 && px < p.x + p.w + 90);
+    if (hitPit) {
+      px = hitPit.x + hitPit.w + 95;
+    }
+
+    // Гарантируем минимальный зазор от предыдущего моста и отсутствие наложения на следующую яму
+    const clearOfNextPit = !pits.some(p => px + pw > p.x - 80 && px < p.x + p.w + 80);
+    if (px >= lastPlatEnd + 360 && px + pw < currentLevelCfg.length - 550 && clearOfNextPit) {
+      platforms.push({ x: px, y: py, w: pw, h: 20 });
+      lastPlatEnd = px + pw;
+      const b = brands[platIdx % brands.length];
+      items.push({ x: px + pw / 2 - 18, y: py - 42, w: 36, h: 36, brand: b, isWallet: false, collected: false });
+      platIdx++;
+    }
+
+    // Наземная сумка между мостами (строго над твёрдой землёй)
+    const gx = px + pw + 150;
+    if (gx < currentLevelCfg.length - 500 && !pits.some(p => gx + 48 > p.x - 30 && gx - 12 < p.x + p.w + 30)) {
+      const b2 = brands[(platIdx + 1) % brands.length];
+      items.push({ x: gx, y: groundY - 40, w: 36, h: 36, brand: b2, isWallet: false, collected: false });
     }
   }
 
