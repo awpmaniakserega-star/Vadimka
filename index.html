@@ -199,7 +199,7 @@
     if (!isLandscape()) return; const lay = getLayout(), { w, h, horizonY, floorH } = lay; ctx.clearRect(0, 0, w, h);
     const validBg = castleBgFrames.filter(img => img.complete && img.naturalWidth > 0);
     const bgFrame = validBg.length > 0 ? validBg[Math.floor(state.worldTime * BG_FPS) % validBg.length] : (fallbackBg.complete && fallbackBg.naturalWidth > 0 ? fallbackBg : null);
-    if (bgFrame) { const skyH = horizonY + 12, sc = Math.max(w / bgFrame.naturalWidth, skyH / bgFrame.naturalHeight), dw = Math.ceil(bgFrame.naturalWidth * sc), dh = Math.ceil(bgFrame.naturalHeight * sc), dy = skyH - dh, px = (state.cameraX * 0.25) % dw; ctx.drawImage(bgFrame, -px, dy, dw, dh); if (dw - px < w) ctx.drawImage(bgFrame, dw - px - 1, dy, dw, dh); } else { ctx.fillStyle = "#16192c"; ctx.fillRect(0, 0, w, horizonY); }
+    if (bgFrame) { const skyH = horizonY + 12, sc = skyH / bgFrame.naturalHeight, dw = Math.max(1, Math.ceil(bgFrame.naturalWidth * sc)), dh = skyH, px = (state.cameraX * 0.25) % dw; for (let bx = -px; bx < w; bx += dw - 1) ctx.drawImage(bgFrame, bx, 0, dw, dh); } else { ctx.fillStyle = "#16192c"; ctx.fillRect(0, 0, w, horizonY); }
     if (state.currentLevel === 1 && floorStartImg.complete && floorStartImg.naturalWidth > 0 && floorSeamlessImg.complete && floorSeamlessImg.naturalWidth > 0) {
       const startW = Math.round(floorH * (floorStartImg.naturalWidth / floorStartImg.naturalHeight)), tileW = Math.max(40, Math.round(floorH * (floorSeamlessImg.naturalWidth / floorSeamlessImg.naturalHeight)));
       if (state.cameraX < startW + 10) ctx.drawImage(floorStartImg, -state.cameraX, horizonY, startW + 1, floorH);
