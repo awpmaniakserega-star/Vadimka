@@ -3587,27 +3587,60 @@ setInterval(function() {
 })();
 </script>
 
+
+
 <script id="hero3dAnimEngine">
 (function(){
-  const RUN_LIST = ['sprites/hero3d/frames/run_1.png', 'sprites/hero3d/frames/run_2.png', 'sprites/hero3d/frames/run_3.png', 'sprites/hero3d/frames/run_4.png', 'sprites/hero3d/frames/run_5.png', 'sprites/hero3d/frames/run_6.png'];
-  const MOUTH_LIST = ['sprites/hero3d/frames/mouth_1.png', 'sprites/hero3d/frames/mouth_2.png', 'sprites/hero3d/frames/mouth_3.png', 'sprites/hero3d/frames/mouth_4.png', 'sprites/hero3d/frames/mouth_5.png', 'sprites/hero3d/frames/mouth_6.png'];
-  const THROW_LIST = ['sprites/hero3d/frames/throw_1.png', 'sprites/hero3d/frames/throw_2.png', 'sprites/hero3d/frames/throw_3.png', 'sprites/hero3d/frames/throw_4.png', 'sprites/hero3d/frames/throw_5.png'];
-  const TAUNT_LIST = ['sprites/hero3d/frames/taunt_1.png', 'sprites/hero3d/frames/taunt_2.png', 'sprites/hero3d/frames/taunt_3.png', 'sprites/hero3d/frames/taunt_4.png', 'sprites/hero3d/frames/taunt_5.png'];
-  const JUMP_LIST = ['sprites/hero3d/frames/jump_1.png', 'sprites/hero3d/frames/jump_2.png', 'sprites/hero3d/frames/jump_3.png', 'sprites/hero3d/frames/jump_4.png'];
+  const RUN_LIST = [
+    'sprites/hero3d/frames/run_1.png',
+    'sprites/hero3d/frames/run_2.png',
+    'sprites/hero3d/frames/run_3.png',
+    'sprites/hero3d/frames/run_4.png',
+    'sprites/hero3d/frames/run_5.png',
+    'sprites/hero3d/frames/run_6.png'
+  ];
+  const MOUTH_LIST = [
+    'sprites/hero3d/frames/mouth_1.png',
+    'sprites/hero3d/frames/mouth_2.png',
+    'sprites/hero3d/frames/mouth_3.png',
+    'sprites/hero3d/frames/mouth_4.png',
+    'sprites/hero3d/frames/mouth_5.png',
+    'sprites/hero3d/frames/mouth_6.png'
+  ];
+  const THROW_LIST = [
+    'sprites/hero3d/frames/throw_1.png',
+    'sprites/hero3d/frames/throw_2.png',
+    'sprites/hero3d/frames/throw_3.png',
+    'sprites/hero3d/frames/throw_4.png',
+    'sprites/hero3d/frames/throw_5.png'
+  ];
+  const TAUNT_LIST = [
+    'sprites/hero3d/frames/taunt_1.png',
+    'sprites/hero3d/frames/taunt_2.png',
+    'sprites/hero3d/frames/taunt_3.png',
+    'sprites/hero3d/frames/taunt_4.png',
+    'sprites/hero3d/frames/taunt_5.png'
+  ];
+  const JUMP_LIST = [
+    'sprites/hero3d/frames/jump_1.png',
+    'sprites/hero3d/frames/jump_2.png',
+    'sprites/hero3d/frames/jump_3.png',
+    'sprites/hero3d/frames/jump_4.png'
+  ];
 
-  function loadFrames(list) {
+  function loadImgs(list) {
     return list.map(src => {
-      const img = new Image();
-      img.src = src + '?v=' + Date.now();
-      return img;
+      const im = new Image();
+      im.src = src + '?v=3d_' + Date.now();
+      return im;
     });
   }
 
-  const runImgs = loadFrames(RUN_LIST);
-  const mouthImgs = loadFrames(MOUTH_LIST);
-  const throwImgs = loadFrames(THROW_LIST);
-  const tauntImgs = loadFrames(TAUNT_LIST);
-  const jumpImgs = loadFrames(JUMP_LIST);
+  const runImgs = loadImgs(RUN_LIST);
+  const mouthImgs = loadImgs(MOUTH_LIST);
+  const throwImgs = loadImgs(THROW_LIST);
+  const tauntImgs = loadImgs(TAUNT_LIST);
+  const jumpImgs = loadImgs(JUMP_LIST);
 
   window.hero3dState = {
     tauntTimer: 0,
@@ -3616,7 +3649,20 @@ setInterval(function() {
     tick: 0
   };
 
+  function isGameplayActive() {
+    if (typeof gameRunning !== 'undefined' && !gameRunning) return false;
+    if (typeof gameOver !== 'undefined' && gameOver) return false;
+    const menu = document.getElementById('mainMenu');
+    if (menu && getComputedStyle(menu).display !== 'none') return false;
+    const endScr = document.getElementById('endScreen');
+    if (endScr && getComputedStyle(endScr).display !== 'none') return false;
+    const shopScr = document.getElementById('shopScreen');
+    if (shopScr && shopScr.classList.contains('active')) return false;
+    return true;
+  }
+
   window.triggerHeroTaunt = function() {
+    if (!isGameplayActive()) return;
     window.hero3dState.tauntTimer = 68;
     window.hero3dState.talkTimer = Math.max(window.hero3dState.talkTimer, 45);
     if (typeof addFloatingText === 'function' && typeof player !== 'undefined' && player) {
@@ -3629,23 +3675,27 @@ setInterval(function() {
     window.hero3dState.talkTimer = Math.max(window.hero3dState.talkTimer, framesCount || 28);
   };
 
-  // Горячая клавиша T / Т / E для насмешки
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyT' || e.code === 'KeyE') {
+    if ((e.code === 'KeyT' || e.code === 'KeyE') && isGameplayActive()) {
       window.triggerHeroTaunt();
     }
   });
 
-  // Кнопка насмешки рядом с управлением на экране
   function ensureTauntButton() {
     if (document.getElementById('heroTauntBtn')) return;
     const btn = document.createElement('button');
     btn.id = 'heroTauntBtn';
     btn.type = 'button';
     btn.textContent = '😏 НАСМЕШКА';
-    btn.style.cssText = 'position:fixed;left:18px;bottom:118px;z-index:45;padding:9px 14px;border-radius:14px;border:1.5px solid rgba(253,224,71,0.75);background:rgba(20,18,36,0.85);color:#fde047;font-weight:800;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.45);';
+    btn.style.cssText = 'display:none;position:fixed;left:18px;bottom:118px;z-index:45;padding:9px 14px;border-radius:14px;border:1.5px solid rgba(253,224,71,0.75);background:rgba(20,18,36,0.85);color:#fde047;font-weight:800;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.45);';
     btn.onclick = () => window.triggerHeroTaunt();
     document.body.appendChild(btn);
+  }
+
+  function syncTauntBtnVisibility() {
+    const btn = document.getElementById('heroTauntBtn');
+    if (!btn) return;
+    btn.style.display = isGameplayActive() ? 'inline-flex' : 'none';
   }
 
   if (document.readyState === 'loading') {
@@ -3654,7 +3704,22 @@ setInterval(function() {
     ensureTauntButton();
   }
 
-  // Подхватываем бросок денег и озвучку для анимации рта и броска
+  // Подменяем массивы кадров героя в основном движке, чтобы Вадик всегда использовал 3D-спрайты
+  function patchHeroArrays() {
+    try {
+      if (typeof heroRunFrames !== 'undefined' && Array.isArray(heroRunFrames) && runImgs.length) {
+        for (let i = 0; i < Math.min(heroRunFrames.length, runImgs.length); i++) {
+          heroRunFrames[i] = runImgs[i];
+        }
+      }
+      if (typeof heroThrowFrames !== 'undefined' && Array.isArray(heroThrowFrames) && throwImgs.length) {
+        for (let i = 0; i < Math.min(heroThrowFrames.length, throwImgs.length); i++) {
+          heroThrowFrames[i] = throwImgs[i];
+        }
+      }
+    } catch (e) {}
+  }
+
   if (typeof triggerMoneyThrow === 'function' && !triggerMoneyThrow._h3d) {
     const origThrow = triggerMoneyThrow;
     triggerMoneyThrow = function() {
@@ -3674,67 +3739,62 @@ setInterval(function() {
     speakDaiGroshei._h3d = true;
   }
 
-  // Переопределяем отрисовку игрока на канвасе, если загружены новые 3D-кадры
-  if (typeof drawPlayer === 'function' && !drawPlayer._h3d) {
-    const origDrawPlayer = drawPlayer;
-    drawPlayer = function() {
-      const st = window.hero3dState;
-      st.tick++;
-      if (st.tauntTimer > 0) st.tauntTimer--;
-      if (st.talkTimer > 0) st.talkTimer--;
-      if (st.throwTimer > 0) st.throwTimer--;
+  // Отрисовка 3D-Вадика на каждом кадре игры
+  window.renderHero3dOverCanvas = function() {
+    ensureTauntButton();
+    syncTauntBtnVisibility();
+    patchHeroArrays();
+    if (!isGameplayActive()) return;
+    if (typeof ctx === 'undefined' || typeof player === 'undefined' || !player) return;
 
-      if (typeof ctx === 'undefined' || typeof player === 'undefined' || !player) {
-        return origDrawPlayer.apply(this, arguments);
+    const st = window.hero3dState;
+    st.tick++;
+    if (st.tauntTimer > 0) st.tauntTimer--;
+    if (st.talkTimer > 0) st.talkTimer--;
+    if (st.throwTimer > 0) st.throwTimer--;
+
+    let chosen = null;
+    if (st.tauntTimer > 0 && tauntImgs.length) {
+      chosen = tauntImgs[Math.floor((68 - st.tauntTimer) / 14) % tauntImgs.length];
+    } else if (st.throwTimer > 0 && throwImgs.length) {
+      chosen = throwImgs[Math.floor((24 - st.throwTimer) / 5) % throwImgs.length];
+    } else if (player.jumps > 0 && jumpImgs.length) {
+      chosen = jumpImgs[Math.min(jumpImgs.length - 1, Math.max(0, player.jumps))];
+    } else if (runImgs.length) {
+      chosen = runImgs[Math.floor(st.tick / 5) % runImgs.length];
+    }
+
+    if (chosen && chosen.complete && chosen.naturalWidth > 0) {
+      const px = player.x - (typeof cameraX !== 'undefined' ? cameraX : 0);
+      const py = player.y;
+      const drawH = Math.round(player.h * 1.24);
+      const ratio = chosen.naturalWidth / chosen.naturalHeight;
+      const drawW = Math.round(drawH * ratio);
+      const dx = px + (player.w - drawW) * 0.5;
+      const dy = py + player.h - drawH;
+
+      ctx.save();
+      if (player.invulnTimer > 0 && Math.floor(st.tick / 4) % 2 === 0) {
+        ctx.globalAlpha = 0.65;
       }
+      ctx.drawImage(chosen, dx, dy, drawW, drawH);
 
-      let chosen = null;
-      if (st.tauntTimer > 0 && tauntImgs.length) {
-        const idx = Math.floor((68 - st.tauntTimer) / 14) % tauntImgs.length;
-        chosen = tauntImgs[idx];
-      } else if (st.throwTimer > 0 && throwImgs.length) {
-        const idx = Math.floor((24 - st.throwTimer) / 5) % throwImgs.length;
-        chosen = throwImgs[idx];
-      } else if (player.jumps > 0 && jumpImgs.length) {
-        const idx = Math.min(jumpImgs.length - 1, Math.max(0, player.jumps));
-        chosen = jumpImgs[idx];
-      } else if (runImgs.length) {
-        const idx = Math.floor(st.tick / 5) % runImgs.length;
-        chosen = runImgs[idx];
-      }
-
-      if (chosen && chosen.complete && chosen.naturalWidth > 0) {
-        const px = player.x - (typeof cameraX !== 'undefined' ? cameraX : 0);
-        const py = player.y;
-        const drawH = Math.round(player.h * 1.18);
-        const ratio = chosen.naturalWidth / chosen.naturalHeight;
-        const drawW = Math.round(drawH * ratio);
-        const dx = px + (player.w - drawW) * 0.5;
-        const dy = py + player.h - drawH;
-
-        ctx.save();
-        if (player.invulnTimer > 0 && Math.floor(st.tick / 4) % 2 === 0) {
-          ctx.globalAlpha = 0.65;
+      if (st.talkTimer > 0 && mouthImgs.length) {
+        const mIdx = 1 + (Math.floor(st.tick / 4) % Math.max(1, mouthImgs.length - 1));
+        const mImg = mouthImgs[Math.min(mouthImgs.length - 1, mIdx)];
+        if (mImg && mImg.complete && mImg.naturalWidth > 0) {
+          ctx.globalAlpha = 0.94;
+          ctx.drawImage(mImg, dx, dy, drawW, drawH);
         }
-        ctx.drawImage(chosen, dx, dy, drawW, drawH);
-
-        // Поверх накладываем фазу открытия рта/речи при озвучке или насмешке
-        if (st.talkTimer > 0 && mouthImgs.length) {
-          const mIdx = 1 + (Math.floor(st.tick / 4) % Math.max(1, mouthImgs.length - 1));
-          const mImg = mouthImgs[Math.min(mouthImgs.length - 1, mIdx)];
-          if (mImg && mImg.complete && mImg.naturalWidth > 0) {
-            ctx.globalAlpha = 0.92;
-            ctx.drawImage(mImg, dx, dy, drawW, drawH);
-          }
-        }
-        ctx.restore();
-        return;
       }
+      ctx.restore();
+    }
+  };
 
-      return origDrawPlayer.apply(this, arguments);
-    };
-    drawPlayer._h3d = true;
-  }
+  setInterval(() => {
+    syncTauntBtnVisibility();
+    patchHeroArrays();
+  }, 150);
 })();
 </script>
 
