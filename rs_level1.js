@@ -1,118 +1,78 @@
 (function() {
-  const WORLD_WIDTH = 2800;
-  const STATIC_PIGEONS = [
-    { x: 680 },
-    { x: 1320 },
-    { x: 2050 }
-  ];
+  const gifUrl = 'sprites/Castle_location.gif?v=' + Date.now();
 
-  const castleImg = new Image();
-  castleImg.src = 'sprites/Castle_location.gif?v=' + Date.now();
-  let castleLoaded = false;
-  castleImg.onload = () => { castleLoaded = true; };
-
-  let initialized = false;
-
-  function ensureStaticLevel() {
-    const s = window.RS_STATE;
-    if (!s) return;
-    const p = s.player || window.player;
-    if (p && typeof p === 'object') {
-      if (!initialized) {
-        p.x = typeof p.x === 'number' ? p.x : 180;
-        if (typeof p.groundY === 'number') p.y = p.groundY;
-        initialized = true;
-      }
-      if (p.x < 60) p.x = 60;
-      if (p.x > WORLD_WIDTH - 80) p.x = WORLD_WIDTH - 80;
+  const style = document.createElement('style');
+  style.id = 'rsCastleBgOverride';
+  style.textContent = `
+    #rsCastleBgLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      display: none;
+      background-color: #0b0e14;
+      background-image: url("${gifUrl}");
+      background-size: cover;
+      background-position: center bottom;
+      background-repeat: no-repeat;
     }
-
-    if (Array.isArray(s.enemies) && s.enemies.length === 0) {
-      STATIC_PIGEONS.forEach((sp, idx) => {
-        s.enemies.push({
-          id: 'static_pigeon_' + idx,
-          type: 'enemy_pigeon',
-          x: sp.x,
-          y: (p && p.groundY) ? p.groundY : 420,
-          hp: 2,
-          maxHp: 2,
-          isFlying: true,
-          vx: 0,
-          vy: 0
-        });
-      });
+    body.rs-in-game canvas {
+      position: relative;
+      z-index: 3;
+      background: transparent !important;
     }
-  }
-
-  function drawCastleLocation(ctx, canvas) {
-    if (!ctx || !canvas) return;
-    const w = canvas.width || window.innerWidth;
-    const h = canvas.height || window.innerHeight;
-    const groundY = Math.round(h * 0.80);
-
-    const s = window.RS_STATE || {};
-    const p = s.player || window.player || { x: 180, groundY };
-    p.groundY = groundY;
-
-    const camX = Math.max(0, Math.min(WORLD_WIDTH - w, (p.x || 180) - w * 0.35));
-    window.camX = camX;
-
-    ctx.save();
-
-    // Фон из анимированной гифки Castle_location.gif с легким параллаксом по камере
-    if (castleLoaded && castleImg.naturalWidth > 0) {
-      const parallaxOffset = -((camX * 0.35) % w);
-      for (let x = parallaxOffset - w; x < w * 2; x += w) {
-        ctx.drawImage(castleImg, x, 0, w, groundY);
-      }
-    } else {
-      const grad = ctx.createLinearGradient(0, 0, 0, groundY);
-      grad.addColorStop(0, '#111827');
-      grad.addColorStop(1, '#1f2937');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, groundY);
+    #heroTauntBtn, #tauntBtn, [id*="taunt"], [class*="taunt"] {
+      display: none !important;
+      pointer-events: none !important;
     }
+  `;
+  document.head.appendChild(style);
 
-    // Сплошная статичная земля (без ям) в переливающемся 2D/3D стиле
-    const groundGrad = ctx.createLinearGradient(0, groundY, 0, h);
-    groundGrad.addColorStop(0, '#2d3748');
-    groundGrad.addColorStop(0.25, '#1a202c');
-    groundGrad.addColorStop(1, '#090c12');
-    ctx.fillStyle = groundGrad;
-    ctx.fillRect(0, groundY, w, h - groundY);
+  const bgLayer = document.createElement('div');
+  bgLayer.id = 'rsCastleBgLayer';
+  document.body.appendChild(bgLayer);
 
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(0, groundY, w, 4);
-
-    const markOffset = -(camX % 140);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
-    for (let mx = markOffset - 140; mx < w + 140; mx += 140) {
-      ctx.fillRect(mx, groundY + 24, 70, 5);
-    }
-
-    ctx.restore();
-  }
-
-  function hookCanvasDraw() {
+  // Перехватываем заливку фона на canvas, чтобы старый фон не перекрывал Castle_location.gif
+  function patchCanvasBackground() {
     const canvas = document.querySelector('canvas');
-    if (!canvas || canvas._rsLocHooked) return;
-    canvas._rsLocHooked = true;
+    if (!canvas || canvas._rsGifBgPatched) return;
+    canvas._rsGifBgPatched = true;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const origClearRect = ctx.clearRect.bind(ctx);
-    ctx.clearRect = function(x, y, w, h) {
-      const res = origClearRect(x, y, w, h);
+    const origFillRect = ctx.fillRect.bind(ctx);
+    ctx.fillRect = function(x, y, w, h) {
       const menu = document.getElementById('mainMenu');
       const inMenu = menu && getComputedStyle(menu).display !== 'none';
-      if (!inMenu && w > 200 && h > 200) {
-        ensureStaticLevel();
-        drawCastleLocation(ctx, canvas);
+      const cw = canvas.width || window.innerWidth;
+      const ch = canvas.height || window.innerHeight;
+      if (!inMenu && x <= 2 && y <= 2 && w >= cw * 0.9 && h >= ch * 0.9) {
+        return; // пропускаем полноэкранную заливку старого фона, чтобы светился Castle_location.gif
       }
-      return res;
+      return origFillRect(x, y, w, h);
     };
   }
 
-  setInterval(hookCanvasDraw, 250);
-  hookCanvasDraw();
+  function hideTaunts() {
+    document.querySelectorAll('button, div, span').forEach(el => {
+      if (el.id && el.id.startsWith('rs')) return;
+      const t = (el.textContent || '').trim().toUpperCase();
+      if (t === 'НАСМЕШКА' || t.includes('НАСМЕШКА')) {
+        el.style.display = 'none';
+        el.style.pointerEvents = 'none';
+      }
+    });
+  }
+
+  function tick() {
+    patchCanvasBackground();
+    const menu = document.getElementById('mainMenu');
+    const inMenu = menu && getComputedStyle(menu).display !== 'none';
+    bgLayer.style.display = inMenu ? 'none' : 'block';
+    document.body.classList.toggle('rs-in-game', !inMenu);
+    hideTaunts();
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
 })();
