@@ -47,19 +47,28 @@
   #shopScreen.open { display:flex; }
   .shop-top { display:flex; justify-content:space-between; align-items:center; background:rgba(12,16,26,0.82); padding:8px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); }
   .shop-top h2 { margin:0; font-size:18px; color:var(--accent); }
-  \.shop-scene {
-      position:relative; flex:1; display:flex; flex-direction:column;
-      align-items:center; justify-content:flex-end; min-height:125px; margin:4px 0;
+  .shop-scene {
+      position:relative; flex:1; width:100%; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; min-height:140px; margin:4px 0;
+      overflow:hidden;
+    }
+  .keeper-frame-box {
+      position:relative; width:116px; height:104px; overflow:hidden;
+      display:flex; align-items:center; justify-content:center;
+      margin-bottom:-20px; z-index:2; border-radius:10px;
     }
   #keeperSprite {
-      max-width:112px; max-height:94px; width:auto; height:auto;
-      object-fit:contain; margin-bottom:-18px; z-index:2;
-      transition:opacity 0.25s ease-in-out, transform 0.35s ease-in-out;
+      width:100%; height:100%; object-fit:contain;
+      transform:scale(1.06); transform-origin:center center;
+      transition:opacity 0.22s ease-in-out, transform 0.3s ease-in-out;
+      pointer-events:none;
     }
   #shopCounter {
-      max-width:250px; max-height:66px; width:auto; height:auto;
-      object-fit:contain; z-index:3;
+      position:relative; left:auto; top:auto;
+      max-width:min(280px, 55vw); max-height:76px; width:auto; height:auto;
+      object-fit:contain; z-index:3; margin:0 auto;
       filter:drop-shadow(0 6px 12px rgba(0,0,0,0.75));
+      pointer-events:none;
     }
   .empty-slots { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:rgba(12,16,26,0.85); padding:10px; border-radius:14px; border:1px solid rgba(255,255,255,0.14); }
   .empty-slot { height:62px; border-radius:10px; border:1px dashed rgba(255,255,255,0.24); background:rgba(255,255,255,0.03); display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,0.35); font-size:12px; }
@@ -119,8 +128,10 @@
       <button class="btn secondary" id="closeShop" style="padding:6px 12px;font-size:13px;">Назад</button>
     </div>
     <div class="shop-scene">
-      <img id="keeperSprite" src="sprites/keeper/frame_0.png?v=tablefit1" alt="Продавец" onerror="this.src='shop_keeper.png'" />
-      <img id="shopCounter" src="sprites/shop_table_clean.png?v=clean3" alt="Столик" onerror="this.src='shop_table.jpg'" />
+      <div class="keeper-frame-box">
+        <img id="keeperSprite" src="sprites/keeper/frame_0.png?v=tablefit2" alt="Продавец" onerror="this.src='shop_keeper.png'" />
+      </div>
+      <img id="shopCounter" src="sprites/shop_table_clean.png?v=clean4" alt="Столик" onerror="this.src='shop_table.jpg'" />
     </div>
     <div class="empty-slots">
       <div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div>
@@ -272,25 +283,24 @@
   }
   const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-      let keeperIdx = 0;
-  let keeperBusy = false;
+      let keeperStep = 0;
   setInterval(() => {
-    if (!state.shopOpen || !isLandscape() || keeperBusy) return;
+    if (!state.shopOpen || !isLandscape()) return;
     const valid = keeperFrames.filter(img => img && img.complete && img.naturalWidth > 4 && img.naturalHeight > 4);
     const el = document.getElementById("keeperSprite");
     if (!valid.length || !el) return;
-    keeperBusy = true;
-    el.style.opacity = "0.2";
-    el.style.transform = "translateY(2px)";
+    const seq = (Array.isArray(keeperSequence) && keeperSequence.length)
+      ? keeperSequence.map(i => i % valid.length)
+      : valid.map((_, i) => i);
+    const idx = seq[keeperStep % seq.length];
+    keeperStep = (keeperStep + 1) % seq.length;
+    el.style.opacity = "0.25";
     setTimeout(() => {
-      const idx = keeperIdx % valid.length;
+      if (!state.shopOpen) return;
       el.src = valid[idx].src;
-      // Лёгкий акцент на затяге/выдохе/пепле
-      el.style.transform = idx === 1 ? "scale(1.03)" : idx === 2 ? "translateY(-2px) scale(1.02)" : "translateY(0px) scale(1)";
+      el.style.transform = idx === 1 ? "scale(1.1)" : idx === 2 ? "translateY(-2px) scale(1.08)" : "scale(1.06)";
       el.style.opacity = "1";
-      keeperIdx = (keeperIdx + 1) % valid.length;
-      setTimeout(() => { keeperBusy = false; }, 220);
-    }, 140);
+    }, 120);
   }, 850);
 
   document.getElementById("btnFullscreenToggle").addEventListener("click", async () => { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch (e) {} });
