@@ -366,6 +366,69 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92);
 }
 </style>
+<style id="responsiveMainMenuFix">
+  #mainMenu {
+    width: 100vw;
+    height: 100dvh;
+    min-height: 100vh;
+    overflow-y: auto;
+    justify-content: center;
+  }
+  #mainMenu .game-title {
+    font-size: clamp(20px, 4.2vw, 36px);
+    margin-bottom: clamp(4px, 1vh, 10px);
+    line-height: 1.15;
+  }
+  #mainMenu .active-profile-badge {
+    font-size: clamp(11px, 1.8vw, 13px);
+    padding: clamp(4px, 0.8vh, 6px) 14px;
+    margin-bottom: clamp(6px, 1.2vh, 14px);
+  }
+  #mainMenu .game-subtitle {
+    font-size: clamp(11px, 1.9vw, 14px);
+    margin-bottom: clamp(8px, 2vh, 18px);
+  }
+  #mainMenu .menu-buttons {
+    width: min(92vw, 330px);
+    max-width: 330px;
+    gap: clamp(6px, 1.4vh, 11px);
+  }
+  #mainMenu .menu-btn {
+    padding: clamp(9px, 1.7vh, 14px) 16px;
+    font-size: clamp(13px, 2vw, 15px);
+    border-radius: 13px;
+  }
+  .menu-start-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+  .menu-start-btn {
+    flex: 1 1 auto;
+  }
+  .btn-fullscreen-icon {
+    flex: 0 0 auto;
+    width: clamp(42px, 7vh, 52px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fde047;
+    backdrop-filter: blur(6px);
+  }
+  .btn-fullscreen-icon:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+  @media (max-height: 460px) {
+    #mainMenu .game-title { font-size: clamp(18px, 5.2vh, 24px); margin-bottom: 3px; }
+    #mainMenu .active-profile-badge { margin-bottom: 4px; padding: 3px 10px; font-size: 11px; }
+    #mainMenu .game-subtitle { margin-bottom: 8px; font-size: 11px; }
+    #mainMenu .menu-buttons { gap: 6px; width: min(86vw, 300px); }
+    #mainMenu .menu-btn { padding: 8px 12px; font-size: 13px; border-radius: 11px; }
+  }
+</style>
 </head>
 <body>
 
@@ -393,11 +456,13 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
   <div class="active-profile-badge" id="activeProfileBadge">👤 Игрок: Игрок 1</div>
   <div class="game-subtitle">Уровень выбран: <b id="menuLevelLabel">Уровень 1 — Старый Брашов</b></div>
   <div class="menu-buttons">
-    <button class="menu-btn btn-primary" onclick="startFromMenu()">▶ СТАРТ</button>
+    <div class="menu-start-row">
+      <button class="menu-btn btn-primary menu-start-btn" onclick="startFromMenu()">▶ СТАРТ</button>
+      <button class="menu-btn btn-fullscreen-icon" id="btnFullscreenToggle" onclick="toggleFullscreenMode()" title="Во весь экран" aria-label="Во весь экран">⛶</button>
+    </div>
     <button class="menu-btn btn-secondary" onclick="openProfilesScreen()">👤 СОХРАНЕНИЯ / ИГРОКИ</button>
     <button class="menu-btn btn-secondary" onclick="openLevelSelect()">🗺️ ВЫБОР УРОВНЯ</button>
     <button class="menu-btn btn-secondary" onclick="if(window.startShopBgm)window.startShopBgm();openScreen('shopScreen')">🛒 МАГАЗИН</button>
-    <button class="menu-btn btn-fullscreen-sm" id="btnFullscreenToggle" onclick="toggleFullscreenMode()">⛶ ПОЛНЫЙ ЭКРАН</button>
   </div>
 </div>
 
@@ -2539,7 +2604,7 @@ function updateFullscreenButtonLabels() {
   const menuBtn = document.getElementById('btnFullscreenToggle');
   const hudBtn = document.getElementById('hudFsBtn');
   if (menuBtn) {
-    menuBtn.textContent = active ? '🗗 ВЫЙТИ ИЗ ПОЛНОГО ЭКРАНА' : '⛶ ПОЛНЫЙ ЭКРАН';
+    menuBtn.textContent = active ? '🗗' : '⛶'; menuBtn.title = active ? 'Выйти из полного экрана' : 'Во весь экран';
   }
   if (hudBtn) {
     hudBtn.textContent = active ? '🗗 Свернуть' : '⛶ Полный экран';
@@ -3883,7 +3948,7 @@ setInterval(function() {
     }
 
     if (hasBankReady('run')) {
-      const idx = Math.floor(st.runPhaseMs / 65) % bank.run.length;
+      const idx = Math.floor(st.runPhaseMs / 115) % bank.run.length;
       return pickFrameFromList(bank.run, idx);
     }
 
