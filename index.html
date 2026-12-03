@@ -314,6 +314,31 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
 #btnJump { left: max(22px, env(safe-area-inset-left)) !important; bottom: max(18px, env(safe-area-inset-bottom)) !important; }
 #btnMoney { right: max(22px, env(safe-area-inset-right)) !important; bottom: max(18px, env(safe-area-inset-bottom)) !important; }
 </style>
+<style id="compact-main-menu-fix">
+#mainMenu {
+    padding: 8px 16px !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+}
+#mainMenu h1, #mainMenu .title, #mainMenu > div:first-child {
+    font-size: clamp(20px, 4.8vh, 30px) !important;
+    margin: 0 0 2px 0 !important;
+    line-height: 1.1 !important;
+}
+#mainMenu button {
+    padding: 7px 14px !important;
+    margin: 2px 0 !important;
+    font-size: clamp(12px, 2.6vh, 15px) !important;
+    min-height: 32px !important;
+    line-height: 1.15 !important;
+}
+#mainMenu p, #mainMenu .subtitle, #mainMenu .player-badge {
+    margin: 2px 0 !important;
+    font-size: clamp(11px, 2.2vh, 13px) !important;
+    padding: 3px 10px !important;
+}
+</style>
 </head>
 <body>
 
@@ -2842,9 +2867,9 @@ window.addEventListener('keydown', function(e) {
     const BRANDS = ["lacoste", "gucci", "versace"];
     window.bag3dSprites = {};
     BRANDS.forEach(b => {
-        const f = new Image(); f.src = `sprites/bags/${b}_front.png?v=2`;
-        const bk = new Image(); bk.src = `sprites/bags/${b}_back.png?v=2`;
-        window.bag3dSprites[b] = { front: f, back: bk };
+        const f = new Image();
+        f.src = `sprites/bags/${b}_front.png?v=3`;
+        window.bag3dSprites[b] = { front: f };
     });
 
     window.draw3dFloatingBag = function(ctx, item, sx, sy) {
@@ -2857,16 +2882,12 @@ window.addEventListener('keydown', function(e) {
         const t = performance.now() * 0.001;
         const phase = (item.x || 0) * 0.02;
 
-        // Плавное парение вверх-вниз без висящей тени
+        // Плавное парение над мостиком и дорогой
         const floatY = Math.sin(t * 2.6 + phase) * 3.5;
 
-        // Плавное 3D-вращение вокруг вертикальной оси
+        // Плавное 3D-вращение узнаваемой лицевой модельки сумки
         const angle = (t * 2.0 + phase) % (Math.PI * 2);
-        const cosA = Math.cos(angle);
-        const scaleX = 0.24 + 0.76 * Math.abs(cosA);
-        const img = (cosA >= 0 || !sprites.back.complete || !sprites.back.naturalWidth)
-            ? sprites.front
-            : sprites.back;
+        const scaleX = 0.28 + 0.72 * Math.abs(Math.cos(angle));
 
         const size = 38;
         const cx = sx + 18;
@@ -2875,7 +2896,7 @@ window.addEventListener('keydown', function(e) {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.scale(scaleX, 1);
-        ctx.drawImage(img, -size / 2, -size / 2, size, size);
+        ctx.drawImage(sprites.front, -size / 2, -size / 2, size, size);
         ctx.restore();
         return true;
     };
