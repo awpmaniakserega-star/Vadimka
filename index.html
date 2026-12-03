@@ -3865,9 +3865,9 @@ setInterval(function() {
     const px = player.x - camX;
     const py = player.y;
 
-    const drawH = Math.round(player.h * 1.22);
+    const drawH = Math.round(player.h * 1.15);
     const ratio = frame.naturalWidth / frame.naturalHeight;
-    const drawW = Math.round(drawH * ratio);
+    const drawW = Math.max(24, Math.min(Math.round(drawH * ratio), Math.round(player.h * 1.25)));
     const dx = Math.round(px + (player.w - drawW) * 0.5);
     const dy = Math.round(py + player.h - drawH);
 
