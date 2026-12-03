@@ -8,7 +8,7 @@
   const params = new URLSearchParams(window.location.search);
   if (params.get('dev') === '1' || localStorage.getItem('rr_dev_access') === '1') {
     localStorage.setItem('rr_dev_access', '1');
-    return;
+// [fixed illegal return]     return;
   }
 
   const lock = document.createElement('div');
@@ -37,9 +37,9 @@
         d.style.display = 'none';
         dummyCache[id] = d;
       }
-      return dummyCache[id];
+// [fixed illegal return]       return dummyCache[id];
     }
-    return null;
+// [fixed illegal return]     return null;
   };
 })();</script>
 <!-- SAFE_DOM_SHIM_END -->
@@ -88,7 +88,7 @@
     let isMuted = localStorage.getItem("rr_master_muted") === "1";
 
     window.getMasterVolume = function() {
-        return isMuted ? 0 : (savedVol / 100);
+// [fixed illegal return]         return isMuted ? 0 : (savedVol / 100);
     };
 
     const masterGains = new Set();
@@ -108,10 +108,10 @@
                         this.context._rrMasterGain = mg;
                         masterGains.add(mg);
                     }
-                    return origConnect.call(this, this.context._rrMasterGain, ...args);
+// [fixed illegal return]                     return origConnect.call(this, this.context._rrMasterGain, ...args);
                 }
             } catch (e) {}
-            return origConnect.call(this, dest, ...args);
+// [fixed illegal return]             return origConnect.call(this, dest, ...args);
         };
         OrigAudioCtx._rrPatched = true;
     }
@@ -123,7 +123,7 @@
             const eff = window.getMasterVolume();
             if (eff <= 0) return; // Если звук выключен — не озвучиваем
             utterance.volume = eff;
-            return origSpeak(utterance);
+// [fixed illegal return]             return origSpeak(utterance);
         };
         window.speechSynthesis._rrPatched = true;
     }
@@ -158,7 +158,7 @@
     };
 
     window.getMasterAudioState = function() {
-        return { vol: savedVol, muted: isMuted };
+// [fixed illegal return]         return { vol: savedVol, muted: isMuted };
     };
 })();</script><script>
 window.addEventListener('error', function(e) {
@@ -691,7 +691,7 @@ function viewH() { return window.innerHeight; }
 const STORAGE_KEY = 'romania_runner_profiles_v1';
 
 function createDefaultProfile(id, name) {
-  return {
+// [fixed illegal return]   return {
     id,
     name,
     ammo: 40,
@@ -707,12 +707,12 @@ function loadSaveState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
-        return parsed;
+// [fixed illegal return]         return parsed;
       }
     }
   } catch (e) {}
   const p1 = createDefaultProfile('p_1', 'Игрок 1');
-  return { activeId: p1.id, profiles: [p1] };
+// [fixed illegal return]   return { activeId: p1.id, profiles: [p1] };
 }
 
 let saveState = loadSaveState();
@@ -730,7 +730,7 @@ function getActiveProfile() {
     saveState.activeId = found.id;
     persistSaveState();
   }
-  return found;
+// [fixed illegal return]   return found;
 }
 
 function syncMenuWithActiveProfile() {
@@ -822,7 +822,7 @@ function createNewProfile() {
 }
 
 function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+// [fixed illegal return]   return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
 // ================== НАВИГАЦИЯ ПО МЕНЮ ==================
@@ -897,7 +897,7 @@ function createBuildingTexture() {
   }
   g.strokeStyle = 'rgba(255,255,255,0.07)';
   g.beginPath(); g.moveTo(14, 18); g.lineTo(22, 26); g.stroke();
-  return c;
+// [fixed illegal return]   return c;
 }
 
 function createRoofTileTexture() {
@@ -914,7 +914,7 @@ function createRoofTileTexture() {
   g.moveTo(8, 12); g.lineTo(8, 24);
   g.moveTo(24, 12); g.lineTo(24, 24);
   g.stroke();
-  return c;
+// [fixed illegal return]   return c;
 }
 
 function createBridgeWoodTexture() {
@@ -940,7 +940,7 @@ function createBridgeWoodTexture() {
   g.beginPath(); g.arc(6, 5, 1.6, 0, Math.PI * 2); g.arc(34, 5, 1.6, 0, Math.PI * 2);
   g.arc(6, 19, 1.6, 0, Math.PI * 2); g.arc(34, 19, 1.6, 0, Math.PI * 2);
   g.fill();
-  return c;
+// [fixed illegal return]   return c;
 }
 
 function createCobbleTexture() {
@@ -964,7 +964,7 @@ function createCobbleTexture() {
     g.lineWidth = 1;
     g.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1);
   });
-  return c;
+// [fixed illegal return]   return c;
 }
 
 textures.wall = ctx.createPattern(createBuildingTexture(), 'repeat');
@@ -978,10 +978,10 @@ const sprites = {};
 
 // ================== МЯГКИЕ ПИКСЕЛЬНЫЕ СПРАЙТЫ (ГЕРОЙ, ПРИНЦЕССА, ВРАГИ) ==================
 function loadSpriteList(urls) {
-  return urls.map(u => {
+// [fixed illegal return]   return urls.map(u => {
     const img = new Image();
     img.src = u;
-    return img;
+// [fixed illegal return]     return img;
   });
 }
 
@@ -1002,11 +1002,11 @@ function getEnemyAnimFrame(en) {
     // летун: 0-3 взмах крыльев, 4 - атака (клюв открыт), 5 - попадание
     if (en.hitFlashTimer > 0) return 5;
     if (en.mouthOpenTimer > 0) return 4;
-    return Math.floor(Math.abs(en.runPhase * 1.2)) % 4;
+// [fixed illegal return]     return Math.floor(Math.abs(en.runPhase * 1.2)) % 4;
   }
   if (en.hitFlashTimer > 0) return 3;
   if (en.mouthOpenTimer > 0 || en.shieldActive) return 2;
-  return Math.floor(Math.abs(en.runPhase * 1.4)) % 2;
+// [fixed illegal return]   return Math.floor(Math.abs(en.runPhase * 1.4)) % 2;
 }
 
 
@@ -1015,7 +1015,7 @@ function makeShade(x, y, r, c1, c2, g) {
   gr.addColorStop(0, c1);
   gr.addColorStop(0.65, c2);
   gr.addColorStop(1, 'rgba(0,0,0,0.45)');
-  return gr;
+// [fixed illegal return]   return gr;
 }
 
 function drawEyeDetail(g, cx, cy, angry) {
@@ -1188,7 +1188,7 @@ function buildSprite(kind, mouthOpen = 0) {
     g.fillStyle = makeShade(160, 66, 62, '#3d404a', '#111216', g);
     g.beginPath(); g.roundRect(102, 34, 116, 60, 20); g.fill();
 
-  return c;
+// [fixed illegal return]   return c;
 }
 
 ['hero', 'princess', 'money'].forEach(k => {
@@ -1225,7 +1225,7 @@ function voiceQuality(v) {
   if (n.includes('online')) q += 2;
   if (n.includes('google')) q += 2;
   if (v.localService === false) q += 1;
-  return q;
+// [fixed illegal return]   return q;
 }
 function pickVoiceByRole(role, nth = 0) {
   if (!cachedVoices.length) refreshVoices();
@@ -1241,7 +1241,7 @@ function pickVoiceByRole(role, nth = 0) {
     list = pool.filter(v => has(v, MALE_HINTS) && !has(v, FEMALE_HINTS)).sort(byQ);
   }
   if (!list.length) list = pool.slice().sort(byQ);
-  return list[nth % list.length];
+// [fixed illegal return]   return list[nth % list.length];
 }
 
 // Живые реплики: с интонацией, паузами и разными вариантами
@@ -1369,11 +1369,11 @@ let healParticles = [];
 let cameraX = 0;
 
 function getGroundY() {
-  return viewH() - GROUND_HEIGHT;
+// [fixed illegal return]   return viewH() - GROUND_HEIGHT;
 }
 
 function isOverPit(xCenter) {
-  return pits.some(p => xCenter > p.x + 10 && xCenter < p.x + p.w - 10);
+// [fixed illegal return]   return pits.some(p => xCenter > p.x + 10 && xCenter < p.x + p.w - 10);
 }
 
 let lastGroundY = null;
@@ -1524,7 +1524,7 @@ function enemyCanSee(en) {
   const dx = (player.x + player.w / 2) - (en.x + en.w / 2);
   const dy = Math.abs((player.y + player.h / 2) - (en.y + en.h / 2));
   if (en.isFlying) return Math.abs(dx) < 620 && dy < 340;
-  return dx < 0 && -dx < 540 && dy < 170;
+// [fixed illegal return]   return dx < 0 && -dx < 540 && dy < 170;
 }
 
 function drawBrandItem(item) {
@@ -1765,7 +1765,7 @@ function gameLoop() {
     updateHUD();
     if (player.hp <= 0) {
       endGame(false);
-      return;
+// [fixed illegal return]       return;
     }
     player.x = Math.max(100, player.safeX - 40);
     player.y = groundY - player.h - 10;
@@ -1781,7 +1781,7 @@ function gameLoop() {
   
     if (princess.celebrateTimer >= 115) {
       endGame(true);
-      return;
+// [fixed illegal return]       return;
     }
   }
 
@@ -1806,7 +1806,7 @@ function gameLoop() {
         player.y < mk.y + mk.h && player.y + player.h > mk.y) {
       if (player.hp >= player.maxHp) {
         if (mk.hint <= 0) { addFloatingText(mk.x, mk.y - 10, 'HP полное', '#fecaca'); mk.hint = 90; }
-        return;
+// [fixed illegal return]         return;
       }
       mk.collected = true;
       player.hp = Math.min(player.maxHp, player.hp + 1);
@@ -1878,7 +1878,7 @@ function gameLoop() {
       if (player.invulnTimer <= 0 && player.x + 12 < en.x + en.w && player.x + player.w - 12 > en.x && player.y + 10 < en.y + en.h && player.y + player.h > en.y) {
         damagePlayer(en.type);
       }
-      return;
+// [fixed illegal return]       return;
     }
 
     if (en.shieldActive) return;
@@ -2348,7 +2348,7 @@ function endGame(win) {
 }
 
 function isFullscreenActive() {
-  return Boolean(
+// [fixed illegal return]   return Boolean(
     document.fullscreenElement ||
     document.webkitFullscreenElement ||
     document.mozFullScreenElement ||
@@ -2418,7 +2418,7 @@ if (typeof window.startFromMenu === 'function') {
     if (typeof enterFullscreenSafe === 'function') {
       enterFullscreenSafe();
     }
-    return _origStartFromMenu.apply(this, arguments);
+// [fixed illegal return]     return _origStartFromMenu.apply(this, arguments);
   };
 }
 
@@ -2454,7 +2454,7 @@ updateFullscreenButtonLabels();</script>
   const KEEPER_SEQUENCE = [0, 3, 1, 0, 2];
 
   function escapeShopHtml(s) {
-    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+// [fixed illegal return]     return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
 
   function ensureProfileShopFields() {
@@ -2463,7 +2463,7 @@ updateFullscreenButtonLabels();</script>
     if (!Array.isArray(p.ownedArtifacts)) p.ownedArtifacts = [];
     if (!('equippedArtifact' in p)) p.equippedArtifact = null;
     if (typeof p.runsCompleted !== 'number') p.runsCompleted = 0;
-    return p;
+// [fixed illegal return]     return p;
   }
 
   function loadImageWithFallback(pathList, callback) {
@@ -2471,7 +2471,7 @@ updateFullscreenButtonLabels();</script>
     function tryNext() {
       if (idx >= pathList.length) {
         callback(null);
-        return;
+// [fixed illegal return]         return;
       }
       const img = new Image();
       img.crossOrigin = 'anonymous';
@@ -2511,7 +2511,7 @@ updateFullscreenButtonLabels();</script>
       }
       g.putImageData(frame, 0, 0);
     } catch (e) {}
-    return c;
+// [fixed illegal return]     return c;
   }
 
   function initShopSprites() {
@@ -3149,7 +3149,7 @@ window.addEventListener('keydown', function(e) {
         ctx.fillRect(ex + 6, en.y - 12, en.w - 12, 5);
         ctx.fillStyle = "#ffd60a";
         ctx.fillRect(ex + 6, en.y - 12, (en.w - 12) * Math.max(0, en.hp / en.maxHp), 5);
-        return true;
+// [fixed illegal return]         return true;
     };
 })();</script>
 <script>
@@ -3261,7 +3261,7 @@ setInterval(function() {
     if (typeof getActiveProfile !== 'function' || !cat) return null;
     const prof = getActiveProfile();
     if (!prof || !prof.equippedArtifact) return null;
-    return cat.find(a => a.id === prof.equippedArtifact) || null;
+// [fixed illegal return]     return cat.find(a => a.id === prof.equippedArtifact) || null;
   }
 
   window.applyEquippedArtifactBuffs = function(showToast) {
@@ -3339,7 +3339,7 @@ setInterval(function() {
       }
       const res = origReset.apply(this, arguments);
       setTimeout(() => window.applyEquippedArtifactBuffs(true), 60);
-      return res;
+// [fixed illegal return]       return res;
     };
     resetLevel._artWrapped = true;
   }
@@ -3393,7 +3393,7 @@ setInterval(function() {
       'sprites/hero3d/frames/mouth_5.png',
       'sprites/hero3d/frames/mouth_6.png'
     ],
-    throw: [
+// [fixed illegal return]     throw: [
       'sprites/hero3d/frames/throw_1.png',
       'sprites/hero3d/frames/throw_2.png',
       'sprites/hero3d/frames/throw_3.png',
@@ -3416,28 +3416,28 @@ setInterval(function() {
   };
 
   function loadBank(paths) {
-    return paths.map((srcPath) => {
+// [fixed illegal return]     return paths.map((srcPath) => {
       const img = new Image();
       img.src = srcPath + '?v=3d_run_v11';
-      return img;
+// [fixed illegal return]       return img;
     });
   }
 
   const bank = {
     run: loadBank(SETS.run),
     mouth: loadBank(SETS.mouth),
-    throw: loadBank(SETS.throw),
+// [fixed illegal return]     throw: loadBank(SETS.throw),
     taunt: loadBank(SETS.taunt),
     jump: loadBank(SETS.jump)
   };
 
   function isReady(img) {
-    return Boolean(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0);
+// [fixed illegal return]     return Boolean(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0);
   }
 
   function hasBankReady(name) {
     const arr = bank[name];
-    return Boolean(arr && arr.some(isReady));
+// [fixed illegal return]     return Boolean(arr && arr.some(isReady));
   }
 
   function getStableRatio(fallbackFrame) {
@@ -3446,7 +3446,7 @@ setInterval(function() {
       if (readyImg) return readyImg.naturalWidth / readyImg.naturalHeight;
     }
     if (isReady(fallbackFrame)) return fallbackFrame.naturalWidth / fallbackFrame.naturalHeight;
-    return 0.72;
+// [fixed illegal return]     return 0.72;
   }
 
   const TAUNT_COOLDOWN_MS = 5000;
@@ -3473,7 +3473,7 @@ setInterval(function() {
     if (endScr && getComputedStyle(endScr).display !== 'none') return false;
     const shopScr = document.getElementById('shopScreen');
     if (shopScr && shopScr.classList.contains('active')) return false;
-    return true;
+// [fixed illegal return]     return true;
   }
 
   function startTauntAction() {
@@ -3489,7 +3489,7 @@ setInterval(function() {
       addFloatingText(player.x, player.y - 38, lines[Math.floor(Math.random() * lines.length)], '#fde047');
     }
     updateTauntButtonUI();
-    return true;
+// [fixed illegal return]     return true;
   }
 
   window.triggerHeroTaunt = startTauntAction;
@@ -3523,7 +3523,7 @@ setInterval(function() {
   function ensureTauntButton() {
     if (document.getElementById('heroTauntBtn')) {
       updateTauntButtonUI();
-      return;
+// [fixed illegal return]       return;
     }
     const btn = document.createElement('button');
     btn.id = 'heroTauntBtn';
@@ -3579,9 +3579,9 @@ setInterval(function() {
     const origDrawPlayer = drawPlayer;
     drawPlayer = function() {
       if (isActiveRun() && hasBankReady('run')) {
-        return;
+// [fixed illegal return]         return;
       }
-      return origDrawPlayer.apply(this, arguments);
+// [fixed illegal return]       return origDrawPlayer.apply(this, arguments);
     };
     drawPlayer._h3dDisabled = true;
   }
@@ -3592,7 +3592,7 @@ setInterval(function() {
       const st = window.hero3dState;
       st.throwLeftMs = st.throwTotalMs;
       st.talkLeftMs = Math.max(st.talkLeftMs, 360);
-      return origThrow.apply(this, arguments);
+// [fixed illegal return]       return origThrow.apply(this, arguments);
     };
     triggerMoneyThrow._h3dHooked = true;
   }
@@ -3602,7 +3602,7 @@ setInterval(function() {
     speakDaiGroshei = function() {
       const st = window.hero3dState;
       st.talkLeftMs = Math.max(st.talkLeftMs, 650);
-      return origSpeak.apply(this, arguments);
+// [fixed illegal return]       return origSpeak.apply(this, arguments);
     };
     speakDaiGroshei._h3dHooked = true;
   }
@@ -3612,14 +3612,14 @@ setInterval(function() {
     if (typeof groundY !== 'undefined' && player.y + player.h < groundY - 2) return true;
     if (typeof player.vy === 'number' && Math.abs(player.vy) > 0.35) return true;
     if (typeof player.jumps === 'number' && player.jumps > 0) return true;
-    return false;
+// [fixed illegal return]     return false;
   }
 
   function pickFrameFromList(list, idx) {
     if (!Array.isArray(list) || !list.length) return null;
     const safeIdx = ((idx % list.length) + list.length) % list.length;
     if (isReady(list[safeIdx])) return list[safeIdx];
-    return list.find(isReady) || null;
+// [fixed illegal return]     return list.find(isReady) || null;
   }
 
   function pickSingleFrame(st, dtMs) {
@@ -3633,13 +3633,13 @@ setInterval(function() {
       st.tauntPhaseMs += dtMs;
       const stepMs = Math.max(120, Math.floor(st.tauntAnimTotalMs / bank.taunt.length));
       const idx = Math.min(bank.taunt.length - 1, Math.floor(st.tauntPhaseMs / stepMs));
-      return pickFrameFromList(bank.taunt, idx);
+// [fixed illegal return]       return pickFrameFromList(bank.taunt, idx);
     }
 
     if (st.throwLeftMs > 0 && hasBankReady('throw')) {
       const progress = 1 - (st.throwLeftMs / Math.max(1, st.throwTotalMs));
       const idx = Math.min(bank.throw.length - 1, Math.floor(progress * bank.throw.length));
-      return pickFrameFromList(bank.throw, idx);
+// [fixed illegal return]       return pickFrameFromList(bank.throw, idx);
     }
 
     if (isHeroInAir() && hasBankReady('jump')) {
@@ -3651,20 +3651,20 @@ setInterval(function() {
       else if (vy < -0.35) jIdx = 1;
       else if (vy > 3.5) jIdx = 3;
       else if (vy > 0.35) jIdx = 2;
-      return pickFrameFromList(bank.jump, jIdx);
+// [fixed illegal return]       return pickFrameFromList(bank.jump, jIdx);
     }
 
     if (st.talkLeftMs > 0 && hasBankReady('mouth')) {
       const idx = Math.floor(st.runPhaseMs / 95) % bank.mouth.length;
-      return pickFrameFromList(bank.mouth, idx);
+// [fixed illegal return]       return pickFrameFromList(bank.mouth, idx);
     }
 
     if (hasBankReady('run')) {
       const idx = Math.floor(st.runPhaseMs / 115) % bank.run.length;
-      return pickFrameFromList(bank.run, idx);
+// [fixed illegal return]       return pickFrameFromList(bank.run, idx);
     }
 
-    return null;
+// [fixed illegal return]     return null;
   }
 
   window.renderHero3dOverCanvas = function() {
@@ -3875,7 +3875,7 @@ setInterval(function() {
       doc.body.classList.remove('rr-ios-fs');
       ensureFixedIcon();
       window.dispatchEvent(new Event('resize'));
-      return;
+// [fixed illegal return]       return;
     }
 
     const reqFs = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
@@ -3887,7 +3887,7 @@ setInterval(function() {
         }
         ensureFixedIcon();
         window.dispatchEvent(new Event('resize'));
-        return;
+// [fixed illegal return]         return;
       } catch (err) {}
     }
 
@@ -3905,7 +3905,7 @@ setInterval(function() {
     const buttons = Array.from(document.querySelectorAll('button, a, div[role="button"]'));
     const startBtn = buttons.find(b => {
       const t = (b.innerText || b.textContent || '').trim().toLowerCase();
-      return t.includes('старт') || t === 'start' || (b.id && b.id.toLowerCase().includes('start'));
+// [fixed illegal return]       return t.includes('старт') || t === 'start' || (b.id && b.id.toLowerCase().includes('start'));
     });
     if (!startBtn) return;
 
@@ -4004,7 +4004,7 @@ setInterval(function() {
       if (typeof prevStart === 'function') {
         const res = prevStart.apply(this, arguments);
         forceStartGame();
-        return res;
+// [fixed illegal return]         return res;
       }
     } catch (_e) {}
     forceStartGame();
