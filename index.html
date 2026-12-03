@@ -525,6 +525,19 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
   }
 </style>
 
+
+<style id="rsForceCleanGameView">
+  #hud, #btnJump, #btnMoney, #heroTauntBtn, #tauntBtn,
+  #bagStats, #bagsPanel, #scoreBox, .bag-counter, #brandsDisplay {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  body.rs-in-game #gameCanvas {
+    background: transparent !important;
+  }
+</style>
+
 </head>
 <body>
 
@@ -1661,8 +1674,7 @@ function updateHUD() {
   document.getElementById('heartsDisplay').textContent = '❤️'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, player.maxHp - player.hp));
   document.getElementById('ammoDisplay').textContent = player.ammo;
   document.getElementById('hudProfileName').textContent = `👤 ${prof.name}`;
-  document.getElementById('brandsDisplay').textContent =
-    `🐊 Lacoste: ${player.stats.lacoste} | 👑 Versace: ${player.stats.versace} | 👜 Gucci: ${player.stats.gucci}`;
+  const _bd = document.getElementById('brandsDisplay'); if (_bd) _bd.textContent = '';
   const pct = Math.min(100, Math.round((player.x / princess.x) * 100));
   document.getElementById('progressBar').style.width = pct + '%';
 }
@@ -1676,10 +1688,9 @@ function drawRomanianCity() {
   sky.addColorStop(0, '#19264d');
   sky.addColorStop(0.55, '#4b659e');
   sky.addColorStop(1, '#e09365');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, groundY);
+  /* sky cleared for Castle_location.gif */
 
-  ctx.fillStyle = '#253154';
+  if (false) { ctx.fillStyle = '#253154';
   ctx.beginPath();
   ctx.moveTo(0, groundY);
   for (let x = -220; x < w + 440; x += 240) {
@@ -1687,7 +1698,7 @@ function drawRomanianCity() {
     ctx.lineTo(mx + 120, groundY - 195 - Math.sin(x) * 32);
     ctx.lineTo(mx + 240, groundY);
   }
-  ctx.fill();
+  ctx.fill(); }
 
   const houseStep = 270;
   const firstHouse = Math.floor((cameraX * 0.45) / houseStep) - 1;
