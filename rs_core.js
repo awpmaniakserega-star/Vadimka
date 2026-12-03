@@ -8,8 +8,54 @@
     input: { left: false, right: false }
   };
 
+  // Глобальный контроль Web Audio API для полного выключения/включения звука
+  const audioContexts = [];
+  const OrigAudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (OrigAudioCtx && !OrigAudioCtx._rsPatched) {
+    function PatchedAudioCtx(...args) {
+      const ctx = new OrigAudioCtx(...args);
+      audioContexts.push(ctx);
+      if (window.RS_STATE.muted && typeof ctx.suspend === 'function') {
+        ctx.suspend().catch(() => {});
+      }
+      return ctx;
+    }
+    PatchedAudioCtx.prototype = OrigAudioCtx.prototype;
+    Object.setPrototypeOf(PatchedAudioCtx, OrigAudioCtx);
+    PatchedAudioCtx._rsPatched = true;
+    window.AudioContext = PatchedAudioCtx;
+    if (window.webkitAudioContext) window.webkitAudioContext = PatchedAudioCtx;
+  }
+
+  // Заморозка requestAnimationFrame во время паузы (кроме самого цикла интерфейса паузы)
+  const origRAF = window.requestAnimationFrame.bind(window);
+  const queuedDuringPause = [];
+  let rafPatched = false;
+
+  function patchRAF() {
+    if (rafPatched) return;
+    rafPatched = true;
+    window.requestAnimationFrame = function(cb) {
+      if (window.RS_STATE && window.RS_STATE.paused && !cb._rsAllowInPause) {
+        queuedDuringPause.push(cb);
+        return 0;
+      }
+      return origRAF(cb);
+    };
+  }
+
+  function flushPausedRAF() {
+    while (queuedDuringPause.length > 0) {
+      const fn = queuedDuringPause.shift();
+      origRAF(fn);
+    }
+  }
+
+  patchRAF();
+
   const style = document.createElement('style');
   style.textContent = `
+    #bagStats,#bagsPanel,#scoreBox,.bag-counter,[id*="bagStat"],[id*="lootStat"],#brandsDisplay{display:none!important}
     #rsHud{position:fixed;top:12px;left:12px;z-index:9500;background:rgba(14,17,26,.92);border:2px solid #fc0;border-radius:14px;padding:8px 14px;color:#fff;font-family:sans-serif;min-width:190px;display:none;pointer-events:auto}
     #rsHudTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:13px;margin-bottom:6px;color:#fc0}
     #rsHudFsBtn{width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,204,0,.6);background:rgba(255,255,255,.1);padding:4px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
@@ -67,8 +113,18 @@
     window.RS_STATE.muted = muted;
     document.querySelectorAll('audio, video').forEach(media => {
       media.muted = muted;
+      if (muted) {
+        try { media.pause(); } catch (_) {}
+      }
+    });
+    audioContexts.forEach(ctx => {
+      if (!ctx) return;
+      if (muted && typeof ctx.suspend === 'function') ctx.suspend().catch(() => {});
+      else if (!muted && typeof ctx.resume === 'function') ctx.resume().catch(() => {});
     });
     if (typeof window.isMuted !== 'undefined') window.isMuted = muted;
+    if (typeof window.soundMuted !== 'undefined') window.soundMuted = muted;
+    if (typeof window.audioMuted !== 'undefined') window.audioMuted = muted;
     const soundBtn = document.getElementById('rsSoundBtn');
     if (soundBtn) soundBtn.textContent = muted ? '🔇 ЗВУК: ВЫКЛ' : '🔊 ЗВУК: ВКЛ';
   }
@@ -78,6 +134,7 @@
     pauseModal.style.display = val ? 'flex' : 'none';
     if (typeof window.isPaused !== 'undefined') window.isPaused = val;
     if (typeof window.gamePaused !== 'undefined') window.gamePaused = val;
+    if (!val) flushPausedRAF();
   }
 
   function goToMainMenu() {
@@ -198,7 +255,7 @@
 
   function loop() {
     const s = window.RS_STATE;
-    if (s.atkCd > 0) s.atkCd--;
+    if (!s.paused && s.atkCd > 0) s.atkCd--;
     const menu = document.getElementById('mainMenu');
     const inMenu = menu && getComputedStyle(menu).display !== 'none';
     const mode = s.controls.mode;
@@ -206,7 +263,8 @@
     hud.style.display = inMenu ? 'none' : 'block';
     pauseBtn.style.display = inMenu ? 'none' : 'inline-flex';
     touch.style.display = (showT && !inMenu && !s.paused) ? 'block' : 'none';
-    requestAnimationFrame(loop);
+    origRAF(loop);
   }
-  requestAnimationFrame(loop);
+  loop._rsAllowInPause = true;
+  origRAF(loop);
 })();
