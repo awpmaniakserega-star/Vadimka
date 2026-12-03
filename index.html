@@ -179,7 +179,7 @@ window.addEventListener('unhandledrejection', function(e) {
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Румынский Раннер v4 (Soft Pixel Edition)</title>
+<title>RumaniaSwagger v4 (Soft Pixel Edition)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
   body, html {
@@ -539,7 +539,7 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
 
 <!-- ГЛАВНОЕ МЕНЮ -->
 <div id="mainMenu" class="overlay-screen">
-  <div class="game-title">🇷🇴 РУМЫНСКИЙ РАННЕР</div>
+  <div class="game-title">🇷🇴 RumaniaSwagger</div>
   <div class="active-profile-badge" id="activeProfileBadge">👤 Игрок: Игрок 1</div>
   <div class="game-subtitle">Уровень выбран: <b id="menuLevelLabel">Уровень 1 — Старый Брашов</b></div>
   <div class="menu-buttons">
@@ -1466,7 +1466,7 @@ function resetLevel() {
 
   for (let x = 1100; x < currentLevelCfg.length - 700; x += currentLevelCfg.pitStep) {
     const pw = 120 + (x % 45);
-    pits.push({ x, w: pw, bridgeY: groundY - 115, bridgeW: pw + 36 });
+    
     
   }
 
@@ -4348,5 +4348,6 @@ setInterval(function() {
 </script>
 <!-- FS_FIX_V7_END -->
 
+<script src="rs_core.js?v=1"></script>
 </body>
 </html>
