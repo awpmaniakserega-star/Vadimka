@@ -1633,7 +1633,7 @@ function drawBrandItem(item) {
   const sx = item.x - cameraX;
   const sy = item.y;
 
-  if (!item.isWallet && window.draw3dFloatingBag && window.draw3dFloatingBag(ctx, item, sx, sy)) continue;
+  if (!item.isWallet && window.draw3dFloatingBag && window.draw3dFloatingBag(ctx, item, sx, sy)) return;
     ctx.save();
   const bx = sx;
   const by = item.isWallet ? sy + 8 : sy + 10;
