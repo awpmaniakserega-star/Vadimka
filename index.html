@@ -227,6 +227,7 @@
   const player = { x:70, y:0, w:54, h:72, vx:0, vy:0, speed:230, jumpSpeed:540, hp:20, maxHp:20, level:1, exp:0, expToNext:50, dmg:10, attackCooldown:0, facing:1, onGround:false };
   const input = { left:false, right:false, up:false, attack:false };
 
+  const CAMERA_ZOOM = 2.9; // Приближение камеры к персонажу (1.0 = далеко, 1.45 = ближе)
   const getFloorY = () => Math.floor(stage.clientHeight * 0.82);
 
   function syncShopMusic() {
@@ -309,6 +310,9 @@
     closeLevelSelect();
     resetRun(lvl);
     state.running = true; state.paused = false; state.autoPausedByRot = false;
+    if (levelBgLayer) {
+      levelBgLayer.src = "sprites/Castle_location.gif?t=" + Date.now();
+    }
     document.getElementById("mainMenu").classList.add("hidden");
     document.getElementById("hud").classList.add("active");
     document.getElementById("pauseModal").classList.remove("open");
@@ -417,7 +421,8 @@
     if (player.attackCooldown > 0) player.attackCooldown -= dt;
 
     player.x = Math.max(8, Math.min(state.levelWidth - player.w - 8, player.x + moveX * player.speed * dt));
-    const targetCam = Math.max(0, Math.min(Math.max(0, state.levelWidth - w), player.x - w * 0.35));
+    const viewW = w / CAMERA_ZOOM;
+    const targetCam = Math.max(0, Math.min(Math.max(0, state.levelWidth - viewW), player.x + player.w * 0.5 - viewW * 0.38));
     state.cameraX += (targetCam - state.cameraX) * Math.min(1, dt * 10);
 
     for (let i = state.attacks.length - 1; i >= 0; i--) {
@@ -432,14 +437,31 @@
     if (!isLandscape()) return;
     const w = stage.clientWidth, h = stage.clientHeight, floorY = getFloorY();
     ctx.clearRect(0, 0, w, h);
+
+    if (levelBgLayer) {
+      const showBg = state.running && !state.shopOpen && isLandscape();
+      levelBgLayer.style.display = showBg ? "block" : "none";
+      if (showBg) {
+        const bgW = Math.max(w, state.levelWidth || w) * CAMERA_ZOOM;
+        const bgH = h * CAMERA_ZOOM;
+        const offsetY = -(bgH - h) * 0.72;
+        levelBgLayer.style.width = bgW + "px";
+        levelBgLayer.style.height = bgH + "px";
+        levelBgLayer.style.transform = `translate3d(${-(state.cameraX || 0) * CAMERA_ZOOM}px, ${offsetY}px, 0)`;
+      }
+    }
     ctx.fillStyle = "#141926"; ctx.fillRect(0, 0, w, h);
     if (levelBgImg.complete && levelBgImg.naturalWidth > 0) {
       const bgW = Math.max(w, state.levelWidth);
       ctx.drawImage(levelBgImg, -state.cameraX, 0, bgW, h);
     }
 
-    ctx.fillStyle = "rgba(24,28,38,0.88)"; ctx.fillRect(0, floorY, w, h - floorY);
-    ctx.fillStyle = "#ffcc00"; ctx.fillRect(0, floorY, w, 3);
+    ctx.save();
+    ctx.translate(0, h * (1 - CAMERA_ZOOM));
+    ctx.scale(CAMERA_ZOOM, CAMERA_ZOOM);
+
+    ctx.fillStyle = "rgba(24,28,38,0.88)"; ctx.fillRect(0, floorY, w / CAMERA_ZOOM + 40, h - floorY + 40);
+    ctx.fillStyle = "#ffcc00"; ctx.fillRect(0, floorY, w / CAMERA_ZOOM + 40, 3);
 
     for (const a of state.attacks) { ctx.fillStyle = "#ffcc00"; ctx.fillRect(a.x - state.cameraX, a.y, a.w, a.h); }
 
@@ -462,6 +484,7 @@
     } else {
       ctx.fillStyle = "#38bdf8"; ctx.fillRect(0, 0, player.w, player.h);
     }
+    ctx.restore();
     ctx.restore();
   }
 
