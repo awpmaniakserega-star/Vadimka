@@ -2,35 +2,14 @@
   const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   const saved = JSON.parse(localStorage.getItem('rs_controls_v1') || '{}');
   window.RS_STATE = window.RS_STATE || {
-    level: 1, hp: 20, maxHp: 20, exp: 0, expToNext: 100, facing: 1, atkCd: 0, paused: false,
+    level: 1, hp: 20, maxHp: 20, exp: 0, expToNext: 100,
+    facing: 1, atkCd: 0, paused: false, muted: false,
     controls: { mode: saved.mode || 'auto', pcAttackKey: saved.pcAttackKey || 'Mouse0' },
     input: { left: false, right: false }
   };
 
-  // Скрываем старые элементы управления и старые иконки в левом углу
-  function hideLegacyUi() {
-    document.querySelectorAll('button, div, span').forEach(el => {
-      if (el.id && el.id.startsWith('rs')) return;
-      const t = (el.textContent || '').trim().toUpperCase();
-      if ((t === 'ПРЫЖОК' || t === 'ДЕЙСТВИЕ' || t === 'АТАКА') && el.children.length === 0) {
-        el.style.display = 'none';
-        el.style.pointerEvents = 'none';
-      }
-      // Прячем старые иконки/счетчики в левом верхнем углу вне нашего #rsHud
-      const r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-      if (r && r.left < 240 && r.top < 110 && r.width > 0 && r.height > 0 && r.width < 180) {
-        if (!el.closest('#rsHud') && (el.tagName === 'IMG' || el.tagName === 'SVG' || el.children.length === 0)) {
-          if (t.includes('ИГРОК') || t === '' || t === '▲' || t === '💰' || t === '💵' || t === '❤' || t === '♥') {
-            el.style.display = 'none';
-          }
-        }
-      }
-    });
-  }
-
   const style = document.createElement('style');
   style.textContent = `
-    #bagStats,#bagsPanel,#scoreBox,.bag-counter,[id*="bagStat"],[id*="lootStat"]{display:none!important}
     #rsHud{position:fixed;top:12px;left:12px;z-index:9500;background:rgba(14,17,26,.92);border:2px solid #fc0;border-radius:14px;padding:8px 14px;color:#fff;font-family:sans-serif;min-width:190px;display:none;pointer-events:auto}
     #rsHudTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:13px;margin-bottom:6px;color:#fc0}
     #rsHudFsBtn{width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,204,0,.6);background:rgba(255,255,255,.1);padding:4px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
@@ -39,14 +18,14 @@
     .rs-bg{width:100%;height:8px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden}
     #rsHpFill{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#22c55e)}
     #rsExpFill{height:100%;width:0%;background:linear-gradient(90deg,#3b82f6,#a855f7)}
-    #rsPauseBtn{position:fixed;top:12px;right:12px;z-index:9500;background:rgba(14,17,26,.9);border:2px solid #fc0;border-radius:12px;padding:8px 13px;color:#fc0;font-family:sans-serif;font-weight:800;font-size:13px;cursor:pointer;display:none;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
-    #rsPauseBtn:active{transform:scale(.96)}
-    #rsPauseModal{position:fixed;inset:0;z-index:9990;background:rgba(8,10,16,.82);display:none;align-items:center;justify-content:center;font-family:sans-serif}
-    #rsPauseBox{background:#151924;border:2px solid #fc0;border-radius:18px;padding:22px 26px;min-width:260px;max-width:88vw;text-align:center;color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.65)}
+    #rsPauseBtn{position:fixed;top:12px;right:14px;z-index:9600;background:rgba(14,17,26,.92);border:2px solid #fc0;border-radius:12px;padding:9px 14px;color:#fc0;font-family:sans-serif;font-weight:800;font-size:13px;cursor:pointer;display:none;align-items:center;gap:6px;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+    #rsPauseModal{position:fixed;inset:0;z-index:9990;background:rgba(8,10,16,.84);display:none;align-items:center;justify-content:center;font-family:sans-serif}
+    #rsPauseBox{background:#151924;border:2px solid #fc0;border-radius:18px;padding:22px 24px;min-width:265px;max-width:88vw;text-align:center;color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.7)}
     #rsPauseBox h3{margin:0 0 16px;color:#fc0;font-size:20px}
-    .rs-pbtn{display:block;width:100%;margin-bottom:10px;padding:11px 16px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;border:none}
+    .rs-pbtn{display:block;width:100%;margin-bottom:10px;padding:12px 16px;border-radius:12px;font-weight:800;font-size:14px;cursor:pointer;border:none}
     .rs-pbtn:last-child{margin-bottom:0}
     #rsResumeBtn{background:#22c55e;color:#0b1118}
+    #rsSoundBtn{background:#334155;color:#fff;border:1px solid rgba(255,255,255,.25)}
     #rsMenuBtn{background:#fc0;color:#111}
     #rsTouch{position:fixed;inset:0;z-index:9400;pointer-events:none;display:none}
     .rs-zl{position:absolute;bottom:20px;left:20px;pointer-events:auto;display:flex;gap:12px}
@@ -71,12 +50,12 @@
   const pauseBtn = document.createElement('button');
   pauseBtn.type = 'button';
   pauseBtn.id = 'rsPauseBtn';
-  pauseBtn.innerHTML = '<span>⏸ ПАУЗА</span>';
+  pauseBtn.textContent = '⏸ ПАУЗА';
   document.body.appendChild(pauseBtn);
 
   const pauseModal = document.createElement('div');
   pauseModal.id = 'rsPauseModal';
-  pauseModal.innerHTML = '<div id="rsPauseBox"><h3>⏸ ПАУЗА</h3><button type="button" class="rs-pbtn" id="rsResumeBtn">▶ ПРОДОЛЖИТЬ</button><button type="button" class="rs-pbtn" id="rsMenuBtn">🏠 В ГЛАВНОЕ МЕНЮ</button></div>';
+  pauseModal.innerHTML = '<div id="rsPauseBox"><h3>⏸ ПАУЗА</h3><button type="button" class="rs-pbtn" id="rsResumeBtn">▶ ПРОДОЛЖИТЬ</button><button type="button" class="rs-pbtn" id="rsSoundBtn">🔊 ЗВУК: ВКЛ</button><button type="button" class="rs-pbtn" id="rsMenuBtn">🏠 ГЛАВНОЕ МЕНЮ</button></div>';
   document.body.appendChild(pauseModal);
 
   const touch = document.createElement('div');
@@ -84,25 +63,14 @@
   touch.innerHTML = '<div class="rs-zl" id="rsZl"></div><div class="rs-zr"><div class="rs-btn" id="rsJmp">▲</div><div class="rs-btn rs-atk" id="rsAtk">⚔️</div></div>';
   document.body.appendChild(touch);
 
-  // Позиционируем кнопку ПАУЗА рядом со счётчиком очков в правом верхнем углу
-  function positionPauseButton() {
-    const scoreCandidate = Array.from(document.querySelectorAll('div, span, button')).find(el => {
-      if (el.id && el.id.startsWith('rs')) return false;
-      const t = (el.textContent || '').trim();
-      if (!t.includes('Очки') && !t.includes('Заряды')) return false;
-      const r = el.getBoundingClientRect();
-      return r.width > 40 && r.top < 110 && r.left > window.innerWidth * 0.45;
+  function syncMuteState(muted) {
+    window.RS_STATE.muted = muted;
+    document.querySelectorAll('audio, video').forEach(media => {
+      media.muted = muted;
     });
-    if (scoreCandidate) {
-      const r = scoreCandidate.getBoundingClientRect();
-      pauseBtn.style.top = Math.max(8, Math.round(r.top)) + 'px';
-      pauseBtn.style.right = Math.max(10, Math.round(window.innerWidth - r.left + 10)) + 'px';
-      pauseBtn.style.left = 'auto';
-    } else {
-      pauseBtn.style.top = '12px';
-      pauseBtn.style.right = '14px';
-      pauseBtn.style.left = 'auto';
-    }
+    if (typeof window.isMuted !== 'undefined') window.isMuted = muted;
+    const soundBtn = document.getElementById('rsSoundBtn');
+    if (soundBtn) soundBtn.textContent = muted ? '🔇 ЗВУК: ВЫКЛ' : '🔊 ЗВУК: ВКЛ';
   }
 
   function setPaused(val) {
@@ -114,18 +82,12 @@
 
   function goToMainMenu() {
     setPaused(false);
-    if (typeof window.showMainMenu === 'function') {
-      window.showMainMenu();
-    } else if (typeof window.backToMenu === 'function') {
-      window.backToMenu();
-    } else {
-      const menu = document.getElementById('mainMenu');
-      if (menu) {
-        menu.style.display = 'flex';
-        menu.classList.remove('hidden');
-      }
-      if (typeof window.gameRunning !== 'undefined') window.gameRunning = false;
+    const menu = document.getElementById('mainMenu');
+    if (menu) {
+      menu.style.display = 'flex';
+      menu.classList.remove('hidden');
     }
+    if (typeof window.gameRunning !== 'undefined') window.gameRunning = false;
   }
 
   pauseBtn.addEventListener('click', (e) => {
@@ -133,6 +95,7 @@
     setPaused(!window.RS_STATE.paused);
   });
   document.getElementById('rsResumeBtn').addEventListener('click', () => setPaused(false));
+  document.getElementById('rsSoundBtn').addEventListener('click', () => syncMuteState(!window.RS_STATE.muted));
   document.getElementById('rsMenuBtn').addEventListener('click', goToMainMenu);
 
   document.getElementById('rsHudFsBtn').addEventListener('click', (e) => {
@@ -145,30 +108,6 @@
       document.exitFullscreen().catch(() => {});
     }
   });
-
-  window.rsUpdateHud = function() {
-    const s = window.RS_STATE;
-    const lvl = document.getElementById('rsLvl');
-    const hpT = document.getElementById('rsHpT');
-    const hpF = document.getElementById('rsHpFill');
-    const expT = document.getElementById('rsExpT');
-    const expF = document.getElementById('rsExpFill');
-    if (lvl) lvl.textContent = 'LVL ' + s.level;
-    if (hpT) hpT.textContent = Math.max(0, Math.ceil(s.hp)) + ' / ' + s.maxHp;
-    if (hpF) hpF.style.width = Math.max(0, Math.min(100, s.hp / s.maxHp * 100)) + '%';
-    if (expT) expT.textContent = s.exp + ' / ' + s.expToNext;
-    if (expF) expF.style.width = Math.max(0, Math.min(100, s.exp / s.expToNext * 100)) + '%';
-  };
-
-  window.rsAddExp = function(xp) {
-    const s = window.RS_STATE;
-    s.exp += xp;
-    while (s.exp >= s.expToNext) {
-      s.exp -= s.expToNext; s.level++; s.maxHp += 5; s.hp = s.maxHp;
-      s.expToNext = Math.round(s.expToNext * 1.35);
-    }
-    window.rsUpdateHud();
-  };
 
   function jump() {
     if (window.RS_STATE.paused) return;
@@ -255,33 +194,11 @@
   document.getElementById('rsAtk').addEventListener('mousedown', attack);
 
   renderTouch();
-  window.rsUpdateHud();
-  hideLegacyUi();
   setInterval(injectSettings, 700);
 
   function loop() {
     const s = window.RS_STATE;
     if (s.atkCd > 0) s.atkCd--;
-    hideLegacyUi();
-    positionPauseButton();
-
-    if (!s.paused) {
-      if (Array.isArray(s.pits)) s.pits.length = 0;
-      if (Array.isArray(s.enemies)) {
-        for (let i = s.enemies.length - 1; i >= 0; i--) {
-          const en = s.enemies[i];
-          const k = String(en.type || en.kind || en.name || '').toLowerCase();
-          if (k && !k.includes('pigeon') && !k.includes('seagull') && !k.includes('bird')) s.enemies.splice(i, 1);
-        }
-      }
-      const p = s.player || window.player;
-      if (p && typeof p === 'object') {
-        if (s.input.left) { p.vx = -5.2; p.x = (p.x || 0) - 5.2; p.facing = -1; s.facing = -1; }
-        else if (s.input.right) { p.vx = 5.2; p.x = (p.x || 0) + 5.2; p.facing = 1; s.facing = 1; }
-        else { p.vx = 0; }
-      }
-    }
-
     const menu = document.getElementById('mainMenu');
     const inMenu = menu && getComputedStyle(menu).display !== 'none';
     const mode = s.controls.mode;

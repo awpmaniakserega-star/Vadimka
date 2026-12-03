@@ -517,53 +517,13 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
   }
 </style>
 
-<style id="rsHideOldControls">
-  #jumpBtn, #btnJump, #attackBtn, #btnAttack, #actionBtn, #btnAction,
-  .jump-btn, .attack-btn, .action-btn, .mobile-controls, .touch-controls {
+<style id="rsCleanUiV2">
+  #heroTauntBtn, #tauntBtn, [id*="taunt"], [class*="taunt"],
+  #bagStats, #bagsPanel, #scoreBox, .bag-counter, [id*="bagStat"], [id*="lootStat"] {
     display: none !important;
     pointer-events: none !important;
   }
 </style>
-
-
-<style id="rsHideOldRunnerUi">
-  #bagStats,#bagsPanel,#scoreBox,.bag-counter,[id*="bagStat"],[id*="lootStat"],
-  [id*="score"],[id*="ammo"],[id*="charge"],[id*="playerName"],[id*="hearts"],
-  #jumpBtn,#btnJump,#attackBtn,#btnAttack,#actionBtn,#btnAction,
-  .jump-btn,.attack-btn,.action-btn,.mobile-controls,.touch-controls {
-    display: none !important;
-    pointer-events: none !important;
-  }
-</style>
-
-
-<style id="rsCleanOldHudAndKeys">
-  /* Скрываем старые элементы раннера (иконки денег/стрелочек/сердечек/старый HUD) */
-  #hud, #topHud, .hud, .top-hud, #coinsDisplay, #moneyDisplay, #cashDisplay,
-  #livesDisplay, #hpDisplay, #jumpBtn, #btnJump, #attackBtn, #btnAttack,
-  #actionBtn, #btnAction, .jump-btn, .attack-btn, .action-btn, .mobile-controls {
-    display: none !important;
-    pointer-events: none !important;
-  }
-</style>
-
-
-<script id="rsSafeStartFallback">
-(function() {
-  if (typeof window.startFromMenu !== 'function') {
-    window.startFromMenu = function() {
-      const menu = document.getElementById('mainMenu');
-      if (menu) {
-        menu.style.display = 'none';
-        menu.classList.add('hidden');
-      }
-      if (typeof window.startGame === 'function') return window.startGame();
-      if (typeof window.initGame === 'function') return window.initGame();
-      if (typeof window.gameRunning !== 'undefined') window.gameRunning = true;
-    };
-  }
-})();
-</script>
 
 </head>
 <body>
@@ -658,7 +618,7 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
   </div>
   <div class="hud-right">
     <div class="ammo-count">💵 Заряды (Очки): <span id="ammoDisplay">40</span></div>
-<!-- brandsDisplay removed -->
+    <div class="brands-row" id="brandsDisplay">🐊 Lacoste: 0 | 👑 Versace: 0 | 👜 Gucci: 0</div>
     <button class="btn-fullscreen-sm" id="hudFsBtn" onclick="toggleFullscreenMode()">⛶ Полный экран</button>
   </div>
 </div>
@@ -782,7 +742,7 @@ function renderProfilesList() {
     const doneCount = (p.completedLevels || []).length;
     info.innerHTML = `
       <div class="profile-name">${isAct ? '⭐ ' : ''}${escapeHtml(p.name)}</div>
-<div class="profile-meta">💵 Очки: <b>${p.ammo}</b> • Уровней пройдено: <b>${doneCount}/3</b></div>
+      <div class="profile-meta">💵 Очки: <b>${p.ammo}</b> • Уровней пройдено: <b>${doneCount}/3</b> • 🐊${p.stats.lacoste} 👑${p.stats.versace} 👜${p.stats.gucci}</div>
     `;
 
     const actions = document.createElement('div');
@@ -1432,7 +1392,7 @@ const GRAVITY = 0.62;
 const GROUND_HEIGHT = 78;
 
 let currentLevelCfg = LEVELS_CONFIG[1];
-let player = {}; if (window.RS_STATE) window.RS_STATE.player = player;
+let player = {};
 let projectiles = [];
 let soundWaves = [];
 let enemies = [];
@@ -1515,11 +1475,11 @@ function resetLevel() {
 
   for (let x = 1100; x < currentLevelCfg.length - 700; x += currentLevelCfg.pitStep) {
     const pw = 120 + (x % 45);
-    
+    pits.push({ x, w: pw, bridgeY: groundY - 115, bridgeW: pw + 36 });
     
   }
 
-  const brands = [];
+  const brands = ['lacoste', 'versace', 'gucci'];
   let platIdx = 0;
   let lastPlatEnd = 260;
   for (let baseX = 620; baseX < currentLevelCfg.length - 650; baseX += 700) {
@@ -1551,7 +1511,7 @@ function resetLevel() {
     }
   }
 
-  const enemyTypes = ['enemy_pigeon'];
+  const enemyTypes = ['enemy3', 'enemy_pigeon', 'enemy4', 'enemy6', 'enemy_pigeon'];
   let idx = 0;
   for (let x = 850; x < currentLevelCfg.length - 550; x += currentLevelCfg.enemyStep) {
     const type = enemyTypes[idx % enemyTypes.length];
@@ -1698,10 +1658,10 @@ function addFloatingText(x, y, text, color) {
 
 function updateHUD() {
   const prof = getActiveProfile();
-  if (typeof (document.getElementById('heartsDisplay').textContent) !== 'undefined' && (document.getElementById('heartsDisplay').textContent)) { document.getElementById('heartsDisplay').textContent = '❤️'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, player.maxHp - player.hp)); }
-  if (typeof (document.getElementById('ammoDisplay').textContent) !== 'undefined' && (document.getElementById('ammoDisplay').textContent)) { document.getElementById('ammoDisplay').textContent = player.ammo; }
-  if (typeof (document.getElementById('hudProfileName').textContent) !== 'undefined' && (document.getElementById('hudProfileName').textContent)) { document.getElementById('hudProfileName').textContent = `👤 ${prof.name}`; }
-  if (typeof (document.getElementById('brandsDisplay').textContent) !== 'undefined' && (document.getElementById('brandsDisplay').textContent)) { document.getElementById('brandsDisplay').textContent = }
+  document.getElementById('heartsDisplay').textContent = '❤️'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, player.maxHp - player.hp));
+  document.getElementById('ammoDisplay').textContent = player.ammo;
+  document.getElementById('hudProfileName').textContent = `👤 ${prof.name}`;
+  document.getElementById('brandsDisplay').textContent =
     `🐊 Lacoste: ${player.stats.lacoste} | 👑 Versace: ${player.stats.versace} | 👜 Gucci: ${player.stats.gucci}`;
   const pct = Math.min(100, Math.round((player.x / princess.x) * 100));
   document.getElementById('progressBar').style.width = pct + '%';
@@ -1823,7 +1783,7 @@ function drawRomanianCity() {
 
     const bx = px - 18;
     const by = 99999;
-    const bw = 0; /* bridge disabled */
+    const bw = p.bridgeW;
     const bh = 20;
 
     ctx.fillStyle = '#4a2e17';
@@ -1833,7 +1793,7 @@ function drawRomanianCity() {
     ctx.fillStyle = '#6d4322';
     ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
     if (textures.bridge) {
-      /* bridge texture disabled */
+      ctx.fillStyle = textures.bridge;
       ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
     }
     ctx.strokeStyle = '#fbbf24';
@@ -1870,7 +1830,7 @@ function drawBrandItem(item) {
     ctx.stroke();
   }
 
-  if (false && item.brand === 'lacoste') {
+  if (item.brand === 'lacoste') {
     const g = ctx.createLinearGradient(bx, by, bx, by + bh);
     g.addColorStop(0, '#0d945e');
     g.addColorStop(1, '#044d30');
@@ -2073,7 +2033,7 @@ function gameLoop() {
   pits.forEach(p => {
     const bx = p.x - 18;
     const by = 99999;
-    const bw = 0; /* bridge disabled */
+    const bw = p.bridgeW;
     if (player.vy >= 0 &&
         player.x + player.w * 0.7 > bx &&
         player.x + player.w * 0.3 < bx + bw &&
@@ -2174,7 +2134,6 @@ function gameLoop() {
     }
 
     for (let j = 0; j < enemies.length; j++) {
-    if (typeof en !== 'undefined' && en && en.type && en.type !== 'enemy_pigeon') continue;
       const en = enemies[j];
       if (en.dead) continue;
       if (pr.x < en.x + en.w && pr.x + pr.w > en.x &&
@@ -2322,7 +2281,7 @@ function gameLoop() {
   drawRomanianCity();
 
   if (!window._bridgeFloatReady) {
-    window._bridgeFloatReady = false;
+    window._bridgeFloatReady = true;
     const rawBridge = new Image();
     rawBridge.src = 'sprites/bridge_float.png?v=' + Date.now();
     rawBridge.onload = () => {
@@ -3174,7 +3133,7 @@ window.addEventListener('keydown', function(e) {
 
 <script>
 (function() {
-    const BRANDS = [];
+    const BRANDS = ["lacoste", "gucci", "versace"];
     window.bag3dSprites = {};
     BRANDS.forEach(b => {
         const f = new Image();
@@ -3183,7 +3142,7 @@ window.addEventListener('keydown', function(e) {
     });
 
     window.draw3dFloatingBag = function(ctx, item, sx, sy) {
-        return; // bag draw disabled
+        const brand = (item.brand || "lacoste").toLowerCase();
         const sprites = window.bag3dSprites[brand];
         if (!sprites || !sprites.front || !sprites.front.complete || !sprites.front.naturalWidth) {
             return false;
@@ -3400,7 +3359,6 @@ window.addEventListener('keydown', function(e) {
     window.initSeagullsOnPlatforms = function(enemies, platforms, groundY) {
         if (!Array.isArray(enemies)) return;
         for (let i = enemies.length - 1; i >= 0; i--) {
-    if (typeof en !== 'undefined' && en && en.type && en.type !== 'enemy_pigeon') continue;
             if (enemies[i].isFlying || enemies[i].type === "enemy_pigeon") {
                 enemies.splice(i, 1);
             }
@@ -4399,7 +4357,7 @@ setInterval(function() {
 </script>
 <!-- FS_FIX_V7_END -->
 
-<script src="rs_core.js?v=1"></script>
-<script src="rs_level1.js?v=1"></script>
+<script src="rs_core.js?v=4"></script>
+<script src="rs_level1.js?v=4"></script>
 </body>
 </html>
