@@ -1863,7 +1863,7 @@ function gameLoop() {
           break;
         }
 
-        en.hp--;
+        en.hp -= (window._artDoubleDmg ? 2 : 1);
         en.hitFlashTimer = 8;
         en.mouthOpenTimer = 22;
         addFloatingText(en.x + 20, en.y, '-1 HP', '#fde047');
@@ -2308,6 +2308,8 @@ function drawHealFx() {
 }
 
 function damagePlayer(sourceType) {
+  if (window._artPermaShield) { player.invulnTimer = 55; if (typeof addFloatingText === 'function') addFloatingText(player.x, player.y - 24, '🛡️ ЩИТ ДЕРЕВНИ!', '#38bdf8'); return; }
+  if (window._artFirstHitShield) { window._artFirstHitShield = false; player.invulnTimer = 75; if (typeof addFloatingText === 'function') addFloatingText(player.x, player.y - 24, '🛡️ ЩИТ АРТЕФАКТА!', '#38bdf8'); return; }
   player.hp--;
   player.invulnTimer = 70;
 
@@ -3202,90 +3204,109 @@ window.addEventListener('keydown', function(e) {
     };
 })();
 </script>
+
 <script>
-(function() {
-    window.getActiveArtifactId = function() {
-        try {
-            if (typeof getActiveProfile === "function") {
-                const p = getActiveProfile();
-                if (p && p.equippedArtifact) return p.equippedArtifact;
-            }
-        } catch (e) {}
-        return null;
-    };
+window.applyEquippedArtifactStats = function() {
+    window._activeArtId = null;
+    window._artFirstHitShield = false;
+    window._artPitShield = false;
+    window._artPermaShield = false;
+    window._artDoubleDmg = false;
+    window._artThrowSpeedMult = 1.0;
+    window._artThrowRangeMult = 1.0;
+    window._artThrowCdMult = 1.0;
+    window._artMoveSpeedMult = 1.0;
+    window._artRewardMult = 1.0;
 
-    window.applyArtifactRunBuffs = function() {
-        const art = window.getActiveArtifactId();
-        window.activeRunArtifact = art;
-        window.artFirstHitShield = false;
-        window.artPitShield = false;
-        window.artPermaShield = false;
-        window.artDoubleDmg = false;
-        window.artThrowSpeedMult = 1.0;
-        window.artThrowRangeMult = 1.0;
-        window.artThrowCooldownMult = 1.0;
-        window.artMoveSpeedMult = 1.0;
-        window.artRewardMult = 1.0;
-
-        if (!art || typeof player === "undefined") return;
-
-        let bonusHp = 0;
-        let bonusAmmo = 0;
-
-        if (art === "onalyes") { bonusHp = 1; }
-        else if (art === "versachina") { window.artThrowSpeedMult = 1.15; bonusAmmo = 10; }
-        else if (art === "polshyarip") { bonusHp = 1; window.artFirstHitShield = true; }
-        else if (art === "slot4") { window.artMoveSpeedMult = 1.20; bonusAmmo = 20; }
-        else if (art === "slot5") { bonusHp = 1; window.artThrowRangeMult = 1.25; }
-        else if (art === "slot6") { window.artThrowCooldownMult = 0.72; bonusAmmo = 30; }
-        else if (art === "slot7") { bonusHp = 1; window.artRewardMult = 1.25; }
-        else if (art === "slot8") { window.artPitShield = true; window.artThrowSpeedMult = 1.35; }
-        else if (art === "slot9") { bonusHp = 2; bonusAmmo = 50; }
-        else if (art === "slot10") { window.artDoubleDmg = true; window.artPermaShield = true; }
-
-        if (bonusHp > 0) {
-            player.maxHp = (player.maxHp || 3) + bonusHp;
-            player.hp = player.maxHp;
+    let artId = null;
+    try {
+        if (typeof getActiveProfile === "function") {
+            const prof = getActiveProfile();
+            if (prof && prof.equippedArtifact) artId = prof.equippedArtifact;
         }
-        if (bonusAmmo > 0) {
-            player.ammo = (player.ammo || 0) + bonusAmmo;
-        }
-        if (typeof updateHUD === "function") updateHUD();
-    };
+    } catch (e) {}
 
-    // Оборачиваем damagePlayer для щитов артефактов (Polshyarip / Slot 10)
-    if (typeof window.damagePlayer === "function" && !window._artDamageWrapped) {
-        window._artDamageWrapped = true;
-        const origDamage = window.damagePlayer;
-        window.damagePlayer = function(sourceType) {
-            if (window.artPermaShield) {
-                player.invulnTimer = 50;
-                if (typeof addFloatingText === "function") addFloatingText(player.x, player.y - 25, "🛡️ ЩИТ АРТЕФАКТА!", "#38bdf8");
-                return;
-            }
-            if (window.artFirstHitShield) {
-                window.artFirstHitShield = false;
-                player.invulnTimer = 70;
-                if (typeof addFloatingText === "function") addFloatingText(player.x, player.y - 25, "🛡️ БЛОК ПЕРВОГО УДАРА!", "#38bdf8");
-                return;
-            }
-            return origDamage.apply(this, arguments);
-        };
+    if (!artId || typeof player === "undefined") return;
+    window._activeArtId = artId;
+
+    let addHp = 0;
+    let addAmmo = 0;
+    let label = "";
+
+    if (artId === "onalyes") {
+        addHp = 1;
+        label = "OnalYes: +1 ❤️";
+    } else if (artId === "versachina") {
+        window._artThrowSpeedMult = 1.15;
+        addAmmo = 15;
+        label = "Versachina: +15% скорость броска, +15 💵";
+    } else if (artId === "polshyarip") {
+        addHp = 1;
+        window._artFirstHitShield = true;
+        label = "Polshyarip: +1 ❤️ и Щит от 1-го удара";
+    } else if (artId === "slot4") {
+        window._artMoveSpeedMult = 1.20;
+        addAmmo = 20;
+        label = "Артефакт #4: +20% скорость, +20 💵";
+    } else if (artId === "slot5") {
+        addHp = 1;
+        window._artThrowRangeMult = 1.25;
+        label = "Артефакт #5: +1 ❤️, +25% дальность";
+    } else if (artId === "slot6") {
+        window._artThrowCdMult = 0.70;
+        addAmmo = 30;
+        label = "Артефакт #6: быстрый бросок, +30 💵";
+    } else if (artId === "slot7") {
+        addHp = 1;
+        window._artRewardMult = 1.25;
+        label = "Артефакт #7: +1 ❤️, +25% награда";
+    } else if (artId === "slot8") {
+        window._artPitShield = true;
+        window._artThrowSpeedMult = 1.35;
+        label = "Артефакт #8: защита от ямы, +35% скорость броска";
+    } else if (artId === "slot9") {
+        addHp = 2;
+        addAmmo = 50;
+        label = "Артефакт #9: +2 ❤️, +50 💵";
+    } else if (artId === "slot10") {
+        window._artDoubleDmg = true;
+        window._artPermaShield = true;
+        label = "Артефакт #10: x2 урон, Постоянный щит";
     }
 
-    // Периодически усиливаем летящие снаряды игрока (скорость/дальность/двойной урон)
-    setInterval(() => {
-        if (!window.activeRunArtifact || typeof projectiles === "undefined" || !Array.isArray(projectiles)) return;
+    if (addHp > 0) {
+        player.maxHp = (player.maxHp || 3) + addHp;
+        player.hp = player.maxHp;
+    }
+    if (addAmmo > 0) {
+        player.ammo = (player.ammo || 0) + addAmmo;
+    }
+    if (label && typeof addFloatingText === "function") {
+        setTimeout(() => addFloatingText(player.x, player.y - 36, "✨ " + label, "#fde047"), 350);
+    }
+};
+
+setInterval(function() {
+    if (!window._activeArtId) return;
+    if (typeof projectiles !== "undefined" && Array.isArray(projectiles)) {
         projectiles.forEach(pr => {
-            if (!pr._artBuffed) {
-                pr._artBuffed = true;
-                if (window.artThrowSpeedMult !== 1.0 && pr.vx) pr.vx *= window.artThrowSpeedMult;
-                if (window.artThrowRangeMult !== 1.0 && pr.life) pr.life = Math.round(pr.life * window.artThrowRangeMult);
-                if (window.artDoubleDmg) pr.dmg = (pr.dmg || 1) * 2;
+            if (!pr._artApplied) {
+                pr._artApplied = true;
+                if (window._artThrowSpeedMult !== 1.0 && pr.vx) pr.vx *= window._artThrowSpeedMult;
+                if (window._artThrowRangeMult !== 1.0 && pr.life) pr.life = Math.round(pr.life * window._artThrowRangeMult);
             }
         });
-    }, 60);
-})();
+    }
+    if (window._artPitShield && typeof player !== "undefined" && typeof groundY !== "undefined") {
+        if (player.y > groundY + 35) {
+            window._artPitShield = false;
+            player.y = groundY - player.h - 40;
+            player.vy = -11;
+            player.invulnTimer = 80;
+            if (typeof addFloatingText === "function") addFloatingText(player.x, player.y - 20, "🪽 СПАСЕНИЕ ИЗ ЯМЫ!", "#38bdf8");
+        }
+    }
+}, 40);
 </script>
 </body>
 </html>
