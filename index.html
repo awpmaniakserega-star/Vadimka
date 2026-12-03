@@ -976,13 +976,8 @@ function loadSpriteList(urls) {
 
 const heroRunFrames = loadSpriteList(["sprites/hero3d/frames/run_1.png", "sprites/hero3d/frames/run_2.png", "sprites/hero3d/frames/run_3.png", "sprites/hero3d/frames/run_4.png"]);
 const heroThrowFrames = loadSpriteList(["sprites/hero3d/frames/throw_1.png", "sprites/hero3d/frames/throw_2.png", "sprites/hero3d/frames/throw_3.png", "sprites/hero3d/frames/throw_4.png"]);
-const princessAnimFrames = loadSpriteList(["sprites/princessAnimFrames_1.png", "sprites/princessAnimFrames_2.png", "sprites/princessAnimFrames_3.png", "sprites/princessAnimFrames_4.png"]);
 const pixelEnemyAnimFrames = {
-  enemy_pigeon: loadSpriteList(["sprites/enemy_pigeon_1.png","sprites/enemy_pigeon_2.png","sprites/enemy_pigeon_3.png","sprites/enemy_pigeon_4.png","sprites/enemy_pigeon_5.png","sprites/enemy_pigeon_6.png"]),
-  enemy4: loadSpriteList(["sprites/enemy4_1.png", "sprites/enemy4_2.png", "sprites/enemy4_3.png", "sprites/enemy4_4.png"]),
-  enemy3: loadSpriteList(["sprites/enemy3_1.png", "sprites/enemy3_2.png", "sprites/enemy3_3.png", "sprites/enemy3_4.png"]),
-  enemy6: loadSpriteList(["sprites/enemy6_1.png", "sprites/enemy6_2.png", "sprites/enemy6_3.png", "sprites/enemy6_4.png"])
-};
+  };
 // Аптечка: 0 - закрытая (на карте), 1 - приоткрытая, 2 - открытая
 const medkitImgs = loadSpriteList(["sprites/medkitImgs_1.png","sprites/medkitImgs_2.png","sprites/medkitImgs_3.png"]);
 
@@ -1161,14 +1156,7 @@ function buildSprite(kind, mouthOpen = 0) {
     g.fillStyle = '#1e293b'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center';
     g.fillText('100', 0, 11);
     g.restore();
-  } else if (kind === 'enemy3') {
-    g.fillStyle = makeShade(160, 246, 84, '#c92a4e', '#5c0c1f', g);
-    g.beginPath(); g.ellipse(160, 246, 84, 62, 0, 0, Math.PI * 2); g.fill();
-
-    g.fillStyle = '#fcc419';
-    [[118, 242], [202, 242], [134, 272], [186, 272]].forEach(([ux, uy]) => {
-      g.beginPath(); g.arc(ux, uy, 7, 0, Math.PI * 2); g.fill();
-    });
+  );
 
     g.strokeStyle = '#ffd43b'; g.lineWidth = 7;
     g.beginPath(); g.arc(160, 198, 38, 0.25, Math.PI - 0.25); g.stroke();
@@ -1189,32 +1177,7 @@ function buildSprite(kind, mouthOpen = 0) {
     g.beginPath(); g.ellipse(160, 96, 92, 16, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = makeShade(160, 66, 62, '#3d404a', '#111216', g);
     g.beginPath(); g.roundRect(102, 34, 116, 60, 20); g.fill();
-  } else if (kind === 'enemy4') {
-    g.fillStyle = makeShade(160, 248, 88, '#f03e3e', '#7a1010', g);
-    g.beginPath(); g.ellipse(160, 248, 88, 64, 0, 0, Math.PI * 2); g.fill();
-
-    g.fillStyle = '#3b0a0a';
-    g.beginPath(); g.arc(160, 236, 5, 0, Math.PI * 2); g.arc(160, 262, 5, 0, Math.PI * 2); g.fill();
-
-    g.fillStyle = makeShade(160, 152, 76, '#ffc69e', '#b87246', g);
-    g.beginPath(); g.ellipse(160, 152, 76, 68, 0, 0, Math.PI * 2); g.fill();
-
-    drawEyeDetail(g, 132, 136, true);
-    drawEyeDetail(g, 188, 136, true);
-
-    g.fillStyle = makeShade(160, 198, 68, '#9aa5b1', '#475569', g);
-    g.beginPath(); g.arc(160, 188, 66, 0, Math.PI); g.fill();
-
-    g.fillStyle = '#ffd43b';
-    g.fillRect(144, 170, 32, 11);
-
-    drawMouth(g, 160, 184, mouthOpen);
-
-    g.fillStyle = makeShade(160, 82, 76, '#a8704c', '#52321b', g);
-    g.beginPath(); g.ellipse(160, 82, 84, 32, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#7f5539';
-    g.beginPath(); g.roundRect(130, 96, 102, 14, 6); g.fill();
-  } else if (kind === 'enemy6') {
+   else if (kind === 'enemy6') {
     g.fillStyle = makeShade(160, 248, 84, '#d6336c', '#66092a', g);
     g.beginPath(); g.ellipse(160, 248, 84, 60, 0, 0, Math.PI * 2); g.fill();
 
@@ -1241,10 +1204,7 @@ function buildSprite(kind, mouthOpen = 0) {
 ['hero', 'princess', 'money'].forEach(k => {
   sprites[k] = buildSprite(k, 0);
 });
-['enemy3', 'enemy4', 'enemy6'].forEach(k => {
-  sprites[k + '_closed'] = buildSprite(k, 0);
-  sprites[k + '_open'] = buildSprite(k, 1);
-});
+
 
 // ================== ЗВУК И РЕЧЬ (РАЗДЕЛЬНЫЕ ГОЛОСА) ==================
 let audioCtx = null;
@@ -1416,7 +1376,6 @@ let floatingTexts = [];
 let medkits = [];
 let healFx = [];
 let healParticles = [];
-let princess = {};
 let cameraX = 0;
 
 function getGroundY() {
@@ -1551,7 +1510,7 @@ function updateHUD() {
   document.getElementById('ammoDisplay').textContent = player.ammo;
   document.getElementById('hudProfileName').textContent = `👤 ${prof.name}`;
   const _bd = document.getElementById('brandsDisplay'); if (_bd) _bd.textContent = '';
-  const pct = Math.min(100, Math.round((player.x / princess.x) * 100));
+  const pct = Math.min(100, Math.round((Math.min(1, player.x / Math.max(1, currentLevelCfg.length))) * 100));
   document.getElementById('progressBar').style.width = pct + '%';
 }
 
@@ -1826,21 +1785,10 @@ function gameLoop() {
 
   cameraX = player.x - 120;
 
-  if (player.x + player.w >= princess.x - 16) {
-    if (!princess.celebrating) {
-      princess.celebrating = true;
-      princess.celebrateTimer = 0;
-      player.vx = 0;
-      playPickupSound();
-      addFloatingText(princess.x, princess.y - 24, '💖 УРА! ПРИНЦЕССА СПАСЕНА! 💖', '#ff85c0');
-    }
+  
   }
 
-  if (princess.celebrating) {
-    princess.celebrateTimer++;
-    if (princess.celebrateTimer === 25 || princess.celebrateTimer === 55) {
-      playPickupSound();
-    }
+  
     if (princess.celebrateTimer >= 115) {
       endGame(true);
       return;
@@ -2093,42 +2041,6 @@ function gameLoop() {
 
   items.forEach(it => { if (!it.collected) drawBrandItem(it); });
   drawMedkits();
-
-  const prX = princess.x - cameraX;
-  princess.idlePhase = (princess.idlePhase || 0) + 0.08;
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  let pFrameIdx = 0;
-  let pJumpOffset = 0;
-  if (princess.celebrating) {
-    const cycle = princess.celebrateTimer % 36;
-    if (cycle < 7) {
-      pFrameIdx = 1;
-      pJumpOffset = 2;
-    } else if (cycle < 22) {
-      pFrameIdx = 2;
-      const jumpT = (cycle - 7) / 15;
-      pJumpOffset = -Math.sin(jumpT * Math.PI) * 38;
-    } else {
-      pFrameIdx = 3;
-      pJumpOffset = 0;
-    }
-  } else {
-    pFrameIdx = Math.sin(princess.idlePhase) > 0.35 ? 1 : 0;
-    pJumpOffset = Math.abs(Math.sin(princess.idlePhase)) * -3;
-  }
-  const pImg = (princessAnimFrames[pFrameIdx] && princessAnimFrames[pFrameIdx].complete && princessAnimFrames[pFrameIdx].naturalWidth > 0)
-    ? princessAnimFrames[pFrameIdx] : sprites.princess;
-  const pAspect = (pImg.naturalWidth && pImg.naturalHeight) ? (pImg.naturalWidth / pImg.naturalHeight) : 1;
-  const pDrawH = princess.h;
-  const pDrawW = pDrawH * pAspect;
-  ctx.drawImage(pImg, prX + (princess.w - pDrawW) / 2, princess.y + pJumpOffset, pDrawW, pDrawH);
-  ctx.imageSmoothingEnabled = true;
-  ctx.restore();
-  ctx.fillStyle = princess.celebrating ? '#ff85c0' : '#ffd43b';
-  ctx.font = 'bold 14px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(princess.celebrating ? '💕 УРААА! 💕' : '👑 ПРИНЦЕССА', prX + princess.w / 2, princess.y + pJumpOffset - 10);
 
   enemies.forEach(en => {
     if (en.dead) return;
