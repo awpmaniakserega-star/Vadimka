@@ -18,8 +18,7 @@
 
   if (document.body) document.body.appendChild(lock);
   else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(lock));
-})();
-</script>
+})();</script>
 <!-- DEV_LOCK_END -->
 
 
@@ -42,8 +41,7 @@
     }
     return null;
   };
-})();
-</script>
+})();</script>
 <!-- SAFE_DOM_SHIM_END -->
 
 
@@ -80,8 +78,7 @@
   observer.observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', killGate);
   setInterval(killGate, 300);
-})();
-</script>
+})();</script>
 <!-- ANTI_FS_GATE_END -->
 
 <script>
@@ -163,15 +160,13 @@
     window.getMasterAudioState = function() {
         return { vol: savedVol, muted: isMuted };
     };
-})();
-</script><script>
+})();</script><script>
 window.addEventListener('error', function(e) {
   alert('Ошибка: ' + e.message + '\nСтрока: ' + e.lineno);
 });
 window.addEventListener('unhandledrejection', function(e) {
   alert('Promise error: ' + e.reason);
-});
-</script>
+});</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -552,8 +547,7 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
       if (typeof window.gameRunning !== 'undefined') window.gameRunning = true;
     };
   }
-})();
-</script>
+})();</script>
 
 </head>
 <body>
@@ -2429,8 +2423,7 @@ if (typeof window.startFromMenu === 'function') {
 }
 
 syncMenuWithActiveProfile();
-updateFullscreenButtonLabels();
-</script>
+updateFullscreenButtonLabels();</script>
 <script>
 (function () {
   const SHOP_PATHS = {
@@ -2775,8 +2768,7 @@ updateFullscreenButtonLabels();
 
   window.renderArtifactShop = renderArtifactShop;
   initShopSprites();
-})();
-</script>
+})();</script>
 
 <script id="laptop-keys-fix">
 window.addEventListener('keydown', function(e) {
@@ -2791,8 +2783,7 @@ window.addEventListener('keydown', function(e) {
       setTimeout(() => btn.classList.remove('pressed'), 120);
     }
   }
-}, { passive: false });
-</script>
+}, { passive: false });</script>
 <script>(function(){const o=document.getElementById("fs-lock-overlay"),b=document.getElementById("fs-enter-btn"),i=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);let u=false;function c(){return i?u:!!(document.fullscreenElement||document.webkitFullscreenElement||document.msFullscreenElement)}function up(){if(c()){o.style.display="none";window.dispatchEvent(new Event("resize"))}else{o.style.display="flex"}}async function go(){const e=document.documentElement;try{if(e.requestFullscreen)await e.requestFullscreen();else if(e.webkitRequestFullscreen)await e.webkitRequestFullscreen();else u=true}catch(err){u=true}window.scrollTo(0,1);up()}b?.addEventListener("pointerdown",e=>{e.preventDefault();go()});["fullscreenchange","webkitfullscreenchange","MSFullscreenChange"].forEach(ev=>document?.addEventListener(ev,up));up()})();</script>
 
 
@@ -2972,8 +2963,7 @@ window.addEventListener('keydown', function(e) {
     }
 
     refreshSettingsUI();
-})();
-</script>
+})();</script>
 <script>
 (function() {
     const NAMES = ["walk_1","walk_2","walk_3","walk_4","fly_1","fly_2","fly_3","atk_1","atk_2","peck_1","peck_2"];
@@ -3161,8 +3151,7 @@ window.addEventListener('keydown', function(e) {
         ctx.fillRect(ex + 6, en.y - 12, (en.w - 12) * Math.max(0, en.hp / en.maxHp), 5);
         return true;
     };
-})();
-</script>
+})();</script>
 <script>
 window.applyEquippedArtifactStats = function() {
     window._activeArtId = null;
@@ -3264,8 +3253,7 @@ setInterval(function() {
             if (typeof addFloatingText === "function") addFloatingText(player.x, player.y - 20, "🪽 СПАСЕНИЕ ИЗ ЯМЫ!", "#38bdf8");
         }
     }
-}, 40);
-</script>
+}, 40);</script>
 <script>
 (function(){
   function getEquippedArtifactObj() {
@@ -3378,8 +3366,7 @@ setInterval(function() {
       }
     }
   }, 50);
-})();
-</script>
+})();</script>
 
 
 
@@ -3719,8 +3706,7 @@ setInterval(function() {
     ensureTauntButton();
     updateTauntButtonUI();
   }, 150);
-})();
-</script>
+})();</script>
 
 
 
@@ -3982,8 +3968,7 @@ setInterval(function() {
     setupFullscreenButton();
   }
   setTimeout(setupFullscreenButton, 300);
-})();
-</script>
+})();</script>
 <!-- FS_FIX_V7_END -->
 
 <script src="rs_core.js?v=4"></script>
@@ -4034,8 +4019,7 @@ setInterval(function() {
       setTimeout(forceStartGame, 20);
     }
   }, true);
-})();
-</script>
+})();</script>
 
 </body>
 </html>
