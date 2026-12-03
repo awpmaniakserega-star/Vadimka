@@ -113,8 +113,8 @@
   const overlay = document.getElementById("orientationOverlay");
   const isLandscape = () => window.innerWidth > window.innerHeight;
   const loadImg = (src) => { const img = new Image(); img.src = src; return img; };
-  const BG_FRAME_COUNT = 30, BG_FPS = 5;
-  const castleBgFrames = Array.from({ length: BG_FRAME_COUNT }, (_, i) => loadImg(`sprites/castle_bg/f_${i}.jpg?v=1`));
+  const BG_FRAME_COUNT = 60, BG_FPS = 22;
+  const castleBgFrames = Array.from({ length: BG_FRAME_COUNT }, (_, i) => loadImg(`sprites/castle_bg/f_${i}.jpg?v=2`));
   const fallbackBg = loadImg("Castle_location.gif");
   const floorStartImg = loadImg("sprites/floor_cover_1_start.png?v=2");
   const floorSeamlessImg = loadImg("sprites/floor_cover_1_seamless.png?v=2");
@@ -199,7 +199,7 @@
     if (!isLandscape()) return; const lay = getLayout(), { w, h, horizonY, floorH } = lay; ctx.clearRect(0, 0, w, h);
     const validBg = castleBgFrames.filter(img => img.complete && img.naturalWidth > 0);
     const bgFrame = validBg.length > 0 ? validBg[Math.floor(state.worldTime * BG_FPS) % validBg.length] : (fallbackBg.complete && fallbackBg.naturalWidth > 0 ? fallbackBg : null);
-    if (bgFrame) { const skyH = horizonY + 12, sc = skyH / bgFrame.naturalHeight, dw = Math.max(1, Math.ceil(bgFrame.naturalWidth * sc)), dh = skyH, px = (state.cameraX * 0.25) % dw; for (let bx = -px; bx < w; bx += dw - 1) ctx.drawImage(bgFrame, bx, 0, dw, dh); } else { ctx.fillStyle = "#16192c"; ctx.fillRect(0, 0, w, horizonY); }
+    if (bgFrame) { const skyH = horizonY + 12, sc = skyH / bgFrame.naturalHeight, dw = Math.max(1, Math.ceil(bgFrame.naturalWidth * sc)), dh = skyH, pairW = dw * 2, px = ((state.cameraX * 0.25) % pairW + pairW) % pairW; for (let i = 0; ; i++) { const bx = -px + i * dw; if (bx >= w) break; if (bx + dw < 0) continue; if (i % 2 === 1) { ctx.save(); ctx.translate(bx + dw, 0); ctx.scale(-1, 1); ctx.drawImage(bgFrame, 0, 0, dw + 1, dh); ctx.restore(); } else { ctx.drawImage(bgFrame, bx, 0, dw + 1, dh); } } } else { ctx.fillStyle = "#16192c"; ctx.fillRect(0, 0, w, horizonY); }
     if (state.currentLevel === 1 && floorStartImg.complete && floorStartImg.naturalWidth > 0 && floorSeamlessImg.complete && floorSeamlessImg.naturalWidth > 0) {
       const startW = Math.round(floorH * (floorStartImg.naturalWidth / floorStartImg.naturalHeight)), tileW = Math.max(40, Math.round(floorH * (floorSeamlessImg.naturalWidth / floorSeamlessImg.naturalHeight)));
       if (state.cameraX < startW + 10) ctx.drawImage(floorStartImg, -state.cameraX, horizonY, startW + 1, floorH);
