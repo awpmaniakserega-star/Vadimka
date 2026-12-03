@@ -1,7 +1,7 @@
 (function() {
   const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   const saved = JSON.parse(localStorage.getItem('rs_controls_v1') || '{}');
-  window.RS_STATE = {
+  window.RS_STATE = window.RS_STATE || {
     level: 1, hp: 20, maxHp: 20, exp: 0, expToNext: 100, facing: 1, atkCd: 0,
     controls: { mode: saved.mode || 'auto', pcAttackKey: saved.pcAttackKey || 'Mouse0' },
     input: { left: false, right: false }
@@ -148,18 +148,19 @@
   function loop() {
     const s = window.RS_STATE;
     if (s.atkCd > 0) s.atkCd--;
-    if (Array.isArray(window.pits)) window.pits.length = 0;
-    if (Array.isArray(window.bags)) window.bags.length = 0;
-    if (Array.isArray(window.enemies)) {
-      for (let i = window.enemies.length - 1; i >= 0; i--) {
-        const k = String(window.enemies[i].type || window.enemies[i].kind || '').toLowerCase();
-        if (k && !k.includes('pigeon') && !k.includes('seagull') && !k.includes('bird')) window.enemies.splice(i, 1);
+    if (Array.isArray(s.pits)) s.pits.length = 0;
+    if (Array.isArray(s.enemies)) {
+      for (let i = s.enemies.length - 1; i >= 0; i--) {
+        const en = s.enemies[i];
+        const k = String(en.type || en.kind || en.name || '').toLowerCase();
+        if (k && !k.includes('pigeon') && !k.includes('seagull') && !k.includes('bird')) s.enemies.splice(i, 1);
       }
     }
-    if (window.player && typeof window.player === 'object') {
-      if (s.input.left) { window.player.vx = -5.2; window.player.x -= 5.2; window.player.facing = -1; }
-      else if (s.input.right) { window.player.vx = 5.2; window.player.x += 5.2; window.player.facing = 1; }
-      else { window.player.vx = 0; }
+    const p = s.player || window.player;
+    if (p && typeof p === 'object') {
+      if (s.input.left) { p.vx = -5.2; p.x = (p.x || 0) - 5.2; p.facing = -1; s.facing = -1; }
+      else if (s.input.right) { p.vx = 5.2; p.x = (p.x || 0) + 5.2; p.facing = 1; s.facing = 1; }
+      else { p.vx = 0; }
     }
     const menu = document.getElementById('mainMenu');
     const inMenu = menu && getComputedStyle(menu).display !== 'none';
