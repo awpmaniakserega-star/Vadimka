@@ -1292,20 +1292,24 @@ function resetLevel() {
     items.push({ x: x + pw / 2 - 18, y: groundY - 157, w: 36, h: 36, brand: 'versace', isWallet: false, collected: false });
   }
 
-  const brands = ['lacoste', 'versace', 'gucci'];
-  for (let x = 520; x < currentLevelCfg.length - 600; x += 480) {
-    if (!pits.some(p => x > p.x - 130 && x < p.x + p.w + 130)) {
-      if (Math.random() > 0.35) {
-        const pw = 150 + Math.random() * 70;
-        const py = groundY - (110 + Math.random() * 60);
-        platforms.push({ x, y: py, w: pw, h: 20 });
-        const b = brands[Math.floor(Math.random() * brands.length)];
-        items.push({ x: x + pw / 2 - 18, y: py - 42, w: 36, h: 36, brand: b, isWallet: false, collected: false });
+      const brands = ['lacoste', 'versace', 'gucci'];
+    const uniformPlatY = groundY - 118;
+    let blockIdx = 0;
+    for (let x = 750; x < currentLevelCfg.length - 850; x += 1180) {
+      if (!pits.some(p => x > p.x - 180 && x < p.x + p.w + 260)) {
+        const pw = 230;
+        platforms.push({ x: x, y: uniformPlatY, w: pw, h: 20, isCustomBridge: true });
+        if (blockIdx % 3 !== 1) {
+          const b = brands[blockIdx % brands.length];
+          items.push({ x: x + pw / 2 - 18, y: uniformPlatY - 40, w: 36, h: 36, brand: b, isWallet: false, collected: false });
+        }
+        if (blockIdx % 2 === 0) {
+          const b2 = brands[(blockIdx + 1) % brands.length];
+          items.push({ x: x + 560, y: groundY - 40, w: 36, h: 36, brand: b2, isWallet: false, collected: false });
+        }
+        blockIdx++;
       }
-      const b2 = brands[Math.floor(Math.random() * brands.length)];
-      items.push({ x: x + 210, y: groundY - 40, w: 36, h: 36, brand: b2, isWallet: false, collected: false });
     }
-  }
 
   const enemyTypes = ['enemy3', 'enemy_pigeon', 'enemy4', 'enemy6', 'enemy_pigeon'];
   let idx = 0;
@@ -1576,15 +1580,22 @@ function drawRomanianCity() {
     ctx.fillRect(bx + 12, by + bh, 12, groundY - (by + bh));
     ctx.fillRect(bx + bw - 24, by + bh, 12, groundY - (by + bh));
 
-    ctx.fillStyle = '#6d4322';
-    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
-    if (textures.bridge) {
-      ctx.fillStyle = textures.bridge;
-      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
-    }
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(bx, by, bw, bh);
+          if (!window.customBridgeImg) {
+        window.customBridgeImg = new Image();
+        window.customBridgeImg.src = 'sprites/bridge_float.png?v=2';
+      }
+      if (window.customBridgeImg.complete && window.customBridgeImg.naturalWidth) {
+        const sprW = bw + 66;
+        const sprH = sprW * (window.customBridgeImg.naturalHeight / window.customBridgeImg.naturalWidth);
+        const drawX = bx - 33;
+        const drawY = by - sprH * 0.42;
+        ctx.drawImage(window.customBridgeImg, drawX, drawY, sprW, sprH);
+      } else {
+        ctx.fillStyle = '#57534e';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.strokeRect(bx, by, bw, bh);
+      }
   });
 }
 
@@ -3092,7 +3103,7 @@ window.addEventListener('keydown', function(e) {
     window.seagullSprites = {};
     NAMES.forEach(n => {
         const im = new Image();
-        im.src = `sprites/seagull/${n}.png?v=5`;
+        im.src = `sprites/seagull/${n}.png?v=6`;
         window.seagullSprites[n] = im;
     });
 
@@ -3107,11 +3118,11 @@ window.addEventListener('keydown', function(e) {
 
         let birdCount = 0;
         platforms.forEach((pl, pIdx) => {
-            // Редкий спавн чаек: только на каждом 3-м мосту (pIdx % 3 === 1)
             if (pl && pl.w >= 140 && pIdx % 3 === 1) {
-                const w = 46;
-                const h = 48;
-                const pad = 16;
+                const w = 44;
+                const h = 46;
+                // Запас 24px от краев настила, чтобы визуально ни клюв, ни хвост не вылезали за мост
+                const pad = 24;
                 const minX = pl.x + pad;
                 const maxX = Math.max(pl.x + pad + 10, pl.x + pl.w - w - pad);
                 const startX = (minX + maxX) / 2;
@@ -3128,7 +3139,7 @@ window.addEventListener('keydown', function(e) {
                     maxX: maxX,
                     w: w,
                     h: h,
-                    vx: (birdCount % 2 === 0 ? 1 : -1) * 1.1,
+                    vx: (birdCount % 2 === 0 ? 1 : -1) * 1.05,
                     faceDir: (birdCount % 2 === 0 ? 1 : -1),
                     hp: 2,
                     maxHp: 2,
@@ -3155,7 +3166,7 @@ window.addEventListener('keydown', function(e) {
 
         if (en.homePlat) {
             const pl = en.homePlat;
-            const pad = 16;
+            const pad = 24;
             en.minX = pl.x + pad;
             en.maxX = Math.max(pl.x + pad + 10, pl.x + pl.w - en.w - pad);
             en.baseY = pl.y - en.h;
@@ -3166,7 +3177,6 @@ window.addEventListener('keydown', function(e) {
         const dx = (player.x + player.w / 2) - (en.x + en.w / 2);
         const eyeDiffY = Math.abs(playerEyeY - birdEyeY);
 
-        // Взлетает и атакует ТОЛЬКО когда персонаж ровно на уровне её глаз (±22 px)
         const onEyeLevel = Math.abs(dx) < 420 && eyeDiffY <= 22;
 
         if (onEyeLevel) {
@@ -3216,7 +3226,7 @@ window.addEventListener('keydown', function(e) {
                     en.stateTimer = 200 + Math.floor(Math.random() * 80);
                 }
             } else {
-                const spd = 1.1;
+                const spd = 1.05;
                 if (!en.vx) en.vx = spd;
                 en.x += en.vx;
                 if (en.x <= en.minX) {
@@ -3261,7 +3271,7 @@ window.addEventListener('keydown', function(e) {
         ctx.translate(ex + en.w / 2, en.y + en.h);
         if (dir < 0) ctx.scale(-1, 1);
 
-        const drawSize = 58;
+        const drawSize = 52;
         const recoil = en.hitFlashTimer > 0 ? Math.sin(en.hitFlashTimer * 1.8) * 3 : 0;
         ctx.drawImage(img, -drawSize / 2 + recoil, -drawSize, drawSize, drawSize);
         ctx.restore();
