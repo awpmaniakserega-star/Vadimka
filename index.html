@@ -9,7 +9,13 @@
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
   html,body { margin:0; padding:0; width:100%; height:100dvh; overflow:hidden; background:var(--bg); color:var(--text); font-family:system-ui,sans-serif; }
   #stage { position:relative; width:100%; height:100dvh; overflow:hidden; background:#121726; }
-  #gameCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #levelBgLayer {
+    position:absolute; top:0; left:0; height:100%; width:auto; min-width:100%;
+    object-fit:cover; z-index:1; pointer-events:none; display:none;
+    will-change:transform;
+  }
+  #gameCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:2; background:transparent; }
+
 
   /* Заглушка вертикального режима: появляется сразу при горизонтальном положении и ставит игру на паузу */
   #orientationOverlay {
@@ -101,6 +107,7 @@
   </div>
 </div>
 <div id="stage">
+  <img id="levelBgLayer" src="sprites/Castle_location.gif" alt="" />
   <canvas id="gameCanvas"></canvas>
   <div id="hud">
     <div class="hud-box">
@@ -197,8 +204,14 @@
     if (bgCandIdx >= bgCandidates.length) return;
     levelBgImg.src = bgCandidates[bgCandIdx++];
   }
+  const levelBgLayer = document.getElementById("levelBgLayer");
+  levelBgImg.onload = () => {
+    if (levelBgLayer) levelBgLayer.src = levelBgImg.src;
+  };
   levelBgImg.onerror = tryNextBg;
   tryNextBg();
+
+  const jumpFrames = Array.from({ length: 4 }, (_, idx) => loadImg(`sprites/hero3d/frames/jump_${idx + 1}.png`));
 
   const HERO_STRAIGHT_IDX = 1; // run_2.png — положение «прямо»
   const heroFrames = Array.from({ length: 6 }, (_, idx) => loadImg(`sprites/hero3d/frames/run_${idx + 1}.png`));
@@ -431,11 +444,17 @@
     for (const a of state.attacks) { ctx.fillStyle = "#ffcc00"; ctx.fillRect(a.x - state.cameraX, a.y, a.w, a.h); }
 
     const valid = heroFrames.filter(img => img.complete && img.naturalWidth > 0);
+    const validJump = jumpFrames.filter(img => img.complete && img.naturalWidth > 0);
     const drawX = player.x - state.cameraX;
     ctx.save();
     if (player.facing < 0) { ctx.translate(drawX + player.w, player.y); ctx.scale(-1, 1); }
     else { ctx.translate(drawX, player.y); }
-    if (valid.length > 0) {
+    if (!player.onGround && validJump.length > 0) {
+      // Кадры прыжка jump_1..jump_4 по фазе полёта (взлёт -> пик -> падение)
+      const norm = Math.max(0, Math.min(0.999, (player.vy + player.jumpSpeed) / (player.jumpSpeed * 2)));
+      const jIdx = Math.floor(norm * validJump.length);
+      ctx.drawImage(validJump[jIdx], 0, 0, player.w, player.h);
+    } else if (valid.length > 0) {
       const straightIdx = Math.min(HERO_STRAIGHT_IDX, valid.length - 1);
       const step = Math.floor(state.runAnimTime * 9) % valid.length;
       const fIdx = state.moving ? ((straightIdx + step) % valid.length) : straightIdx;
