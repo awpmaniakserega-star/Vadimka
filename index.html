@@ -538,6 +538,23 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
   }
 </style>
 
+
+<script id="rsStartShim">
+(function() {
+  if (typeof window.startFromMenu !== 'function') {
+    window.startFromMenu = function() {
+      const menu = document.getElementById('mainMenu');
+      if (menu) menu.classList.add('hidden');
+      const hud = document.getElementById('rsHud');
+      if (hud) hud.style.display = 'block';
+      const pbtn = document.getElementById('rsPauseBtn');
+      if (pbtn) pbtn.style.display = 'inline-flex';
+      if (typeof window.gameRunning !== 'undefined') window.gameRunning = true;
+    };
+  }
+})();
+</script>
+
 </head>
 <body>
 
