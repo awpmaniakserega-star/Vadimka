@@ -214,6 +214,8 @@
   const jumpFrames = Array.from({ length: 4 }, (_, idx) => loadImg(`sprites/hero3d/frames/jump_${idx + 1}.png`));
 
   const HERO_STRAIGHT_IDX = 1; // run_2.png — положение «прямо»
+    const floorStartImg = loadImg("sprites/floor_cover_1_start.png?v=1");
+  const floorTileImg = loadImg("sprites/floor_cover_1_tile.png?v=1");
   const heroFrames = Array.from({ length: 6 }, (_, idx) => loadImg(`sprites/hero3d/frames/run_${idx + 1}.png`));
 
   const keeperFrames = [0,1,2,3].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=clean_island1`));
@@ -460,8 +462,31 @@
     ctx.translate(0, h * (1 - CAMERA_ZOOM));
     ctx.scale(CAMERA_ZOOM, CAMERA_ZOOM);
 
-    ctx.fillStyle = "rgba(24,28,38,0.88)"; ctx.fillRect(0, floorY, w / CAMERA_ZOOM + 40, h - floorY + 40);
-    ctx.fillStyle = "#ffcc00"; ctx.fillRect(0, floorY, w / CAMERA_ZOOM + 40, 3);
+    const floorH = Math.max(46, Math.round((h - floorY) * 1.15));
+    const drawFloorY = floorY - Math.round(floorH * 0.14);
+    const camX = state.cameraX || 0;
+    const endWorldX = Math.max(w, state.levelWidth || w);
+    if (state.currentLevel === 1 && floorStartImg.complete && floorStartImg.naturalWidth > 0 && floorTileImg.complete && floorTileImg.naturalWidth > 0) {
+      const startW = Math.round(floorH * (floorStartImg.naturalWidth / floorStartImg.naturalHeight));
+      const tileW = Math.max(32, Math.round(floorH * (floorTileImg.naturalWidth / floorTileImg.naturalHeight)));
+      // Стартовый кусок ковра в начале уровня (0 .. startW)
+      if (camX < startW + 20) {
+        ctx.drawImage(floorStartImg, -camX, drawFloorY, startW, floorH);
+      }
+      // Зацикленный ковёр до конца уровня
+      let worldX = startW;
+      if (camX > startW) {
+        const skip = Math.floor((camX - startW) / tileW);
+        worldX += skip * tileW;
+      }
+      while (worldX < endWorldX && worldX - camX < w + tileW) {
+        ctx.drawImage(floorTileImg, worldX - camX, drawFloorY, tileW + 1, floorH);
+        worldX += tileW;
+      }
+    } else {
+      ctx.fillStyle = "rgba(24,28,38,0.88)"; ctx.fillRect(0, floorY, w + 40, h - floorY + 40);
+      ctx.fillStyle = "#ffcc00"; ctx.fillRect(0, floorY, w + 40, 3);
+    }
 
     for (const a of state.attacks) { ctx.fillStyle = "#ffcc00"; ctx.fillRect(a.x - state.cameraX, a.y, a.w, a.h); }
 
