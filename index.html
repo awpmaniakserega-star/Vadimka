@@ -236,7 +236,7 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
 </head>
 <body>
 
-<!-- Виджет громкости и отключения звука -->
+<!-- Единый блок управления звуком и музыкой магазина -->
 <div id="global-sound-ctrl" style="
     position: fixed;
     top: 12px;
@@ -281,11 +281,12 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
     if (isNaN(savedVol)) savedVol = 70;
     let isMuted = localStorage.getItem("rr_master_muted") === "1";
 
-    window.getMasterVolume = function() {
-        return isMuted ? 0 : (savedVol / 100);
-    };
+    // Музыка магазина
+    const shopAudio = new Audio("Sound/shop_music.mp3");
+    shopAudio.loop = true;
+    window.shopBgmAudio = shopAudio;
 
-    // Перехват Web Audio API для синтезированных звуков игры (прыжки, бросок денег)
+    // Перехват Web Audio API для звуков игры (прыжок, бросок денег и т.д.)
     const trackedGains = new Set();
     const OrigAudioCtx = window.AudioContext || window.webkitAudioContext;
     if (OrigAudioCtx && !OrigAudioCtx._patchedForVolume) {
@@ -295,7 +296,7 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
             if (dest && this.context && dest === this.context.destination) {
                 if (!this.context._masterGain) {
                     const mg = origCreateGain.call(this.context);
-                    mg.gain.value = window.getMasterVolume();
+                    mg.gain.value = isMuted ? 0 : (savedVol / 100);
                     origConnect.call(mg, this.context.destination);
                     this.context._masterGain = mg;
                     trackedGains.add(mg);
@@ -311,26 +312,47 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
     const slider = document.getElementById("sound-vol-slider");
     slider.value = isMuted ? 0 : savedVol;
 
-    window.applyMasterVolume = function() {
-        const eff = window.getMasterVolume();
+    function syncVolume() {
+        const eff = isMuted ? 0 : (savedVol / 100);
         muteBtn.textContent = (isMuted || eff === 0) ? "🔇" : (eff < 0.45 ? "🔉" : "🔊");
-
-        // Управляем музыкой магазина напрямую
-        if (window.shopBgmAudio) {
-            window.shopBgmAudio.muted = (isMuted || eff === 0);
-            window.shopBgmAudio.volume = eff;
-        }
-        document.querySelectorAll("audio").forEach(a => {
-            a.muted = (isMuted || eff === 0);
-            a.volume = eff;
-        });
+        shopAudio.muted = (isMuted || eff === 0);
+        shopAudio.volume = eff;
         trackedGains.forEach(g => {
             try { g.gain.value = eff; } catch (e) {}
         });
-
         localStorage.setItem("rr_master_vol", String(savedVol));
         localStorage.setItem("rr_master_muted", isMuted ? "1" : "0");
+    }
+
+    window.startShopBgm = function() {
+        syncVolume();
+        shopAudio.currentTime = 0;
+        shopAudio.play().catch(e => console.log("Shop play err:", e));
     };
+
+    window.stopShopBgm = function() {
+        shopAudio.pause();
+        shopAudio.currentTime = 0;
+    };
+
+    // Следим за открытием/закрытием #shopScreen
+    function attachShopObserver() {
+        const shopEl = document.getElementById("shopScreen");
+        if (!shopEl) return;
+        const obs = new MutationObserver(() => {
+            if (!shopEl.classList.contains("hidden")) {
+                if (shopAudio.paused) window.startShopBgm();
+            } else {
+                if (!shopAudio.paused) window.stopShopBgm();
+            }
+        });
+        obs.observe(shopEl, { attributes: true, attributeFilter: ["class"] });
+    }
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", attachShopObserver);
+    } else {
+        attachShopObserver();
+    }
 
     const ctrlBox = document.getElementById("global-sound-ctrl");
     ["pointerdown", "touchstart", "mousedown", "click"].forEach(evt => {
@@ -341,19 +363,22 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
         isMuted = !isMuted;
         if (!isMuted && savedVol === 0) savedVol = 50;
         slider.value = isMuted ? 0 : savedVol;
-        window.applyMasterVolume();
+        syncVolume();
     });
 
     slider.addEventListener("input", () => {
         const val = parseInt(slider.value, 10);
         savedVol = val;
         isMuted = (val === 0);
-        window.applyMasterVolume();
+        syncVolume();
     });
 
-    window.applyMasterVolume();
+    syncVolume();
 })();
 </script>
+
+
+
 
 
 
