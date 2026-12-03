@@ -1193,26 +1193,6 @@ function buildSprite(kind, mouthOpen = 0) {
     g.beginPath(); g.ellipse(160, 96, 92, 16, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = makeShade(160, 66, 62, '#3d404a', '#111216', g);
     g.beginPath(); g.roundRect(102, 34, 116, 60, 20); g.fill();
-   else if (kind === 'enemy6') {
-    g.fillStyle = makeShade(160, 248, 84, '#d6336c', '#66092a', g);
-    g.beginPath(); g.ellipse(160, 248, 84, 60, 0, 0, Math.PI * 2); g.fill();
-
-    g.fillStyle = makeShade(160, 152, 72, '#ffc9a3', '#bd774b', g);
-    g.beginPath(); g.ellipse(160, 152, 70, 66, 0, 0, Math.PI * 2); g.fill();
-
-    g.strokeStyle = '#ffd43b'; g.lineWidth = 7;
-    g.beginPath(); g.arc(80, 176, 18, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.arc(240, 176, 18, 0, Math.PI * 2); g.stroke();
-
-    drawEyeDetail(g, 132, 144, true);
-    drawEyeDetail(g, 188, 144, true);
-    drawMouth(g, 160, 186, mouthOpen);
-
-    g.fillStyle = makeShade(160, 114, 86, '#f783ac', '#9c1747', g);
-    g.beginPath(); g.arc(160, 124, 84, Math.PI * 1.02, Math.PI * 1.98); g.fill();
-    g.strokeStyle = '#ffd43b'; g.lineWidth = 6;
-    g.beginPath(); g.arc(160, 124, 72, Math.PI * 1.12, Math.PI * 1.88); g.stroke();
-  }
 
   return c;
 }
