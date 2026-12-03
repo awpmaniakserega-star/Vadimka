@@ -1,6 +1,87 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head><script>
+<head>
+<script>
+(function() {
+    let savedVol = parseInt(localStorage.getItem("rr_master_vol"), 10);
+    if (isNaN(savedVol)) savedVol = 70;
+    let isMuted = localStorage.getItem("rr_master_muted") === "1";
+
+    window.getMasterVolume = function() {
+        return isMuted ? 0 : (savedVol / 100);
+    };
+
+    const masterGains = new Set();
+    const OrigAudioCtx = window.AudioContext || window.webkitAudioContext;
+
+    if (OrigAudioCtx && !OrigAudioCtx._rrPatched) {
+        const origCreateGain = OrigAudioCtx.prototype.createGain;
+        const origConnect = AudioNode.prototype.connect;
+
+        AudioNode.prototype.connect = function(dest, ...args) {
+            try {
+                if (dest && this.context && dest === this.context.destination) {
+                    if (!this.context._rrMasterGain) {
+                        const mg = origCreateGain.call(this.context);
+                        mg.gain.value = window.getMasterVolume();
+                        origConnect.call(mg, this.context.destination);
+                        this.context._rrMasterGain = mg;
+                        masterGains.add(mg);
+                    }
+                    return origConnect.call(this, this.context._rrMasterGain, ...args);
+                }
+            } catch (e) {}
+            return origConnect.call(this, dest, ...args);
+        };
+        OrigAudioCtx._rrPatched = true;
+    }
+
+    // Перехват озвучки фраз (SpeechSynthesis: "дай грошей", "хавай вадик" и др.)
+    if (window.speechSynthesis && !window.speechSynthesis._rrPatched) {
+        const origSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
+        window.speechSynthesis.speak = function(utterance) {
+            const eff = window.getMasterVolume();
+            if (eff <= 0) return; // Если звук выключен — не озвучиваем
+            utterance.volume = eff;
+            return origSpeak(utterance);
+        };
+        window.speechSynthesis._rrPatched = true;
+    }
+
+    window.setMasterAudio = function(volPercent, mutedFlag) {
+        savedVol = Math.max(0, Math.min(100, volPercent));
+        isMuted = Boolean(mutedFlag) || savedVol === 0;
+        const eff = window.getMasterVolume();
+
+        // 1. Все Web Audio SFX (прыжки, монеты, подбор сумок, урон)
+        masterGains.forEach(g => {
+            try { g.gain.value = eff; } catch (e) {}
+        });
+
+        // 2. Музыка магазина и любые HTMLAudioElement
+        if (window.shopBgmAudio) {
+            window.shopBgmAudio.muted = (eff === 0);
+            window.shopBgmAudio.volume = eff;
+        }
+        document.querySelectorAll("audio").forEach(a => {
+            a.muted = (eff === 0);
+            a.volume = eff;
+        });
+
+        // 3. Озвучка реплик
+        if (eff === 0 && window.speechSynthesis) {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+
+        localStorage.setItem("rr_master_vol", String(savedVol));
+        localStorage.setItem("rr_master_muted", isMuted ? "1" : "0");
+    };
+
+    window.getMasterAudioState = function() {
+        return { vol: savedVol, muted: isMuted };
+    };
+})();
+</script><script>
 window.addEventListener('error', function(e) {
   alert('Ошибка: ' + e.message + '\nСтрока: ' + e.lineno);
 });
@@ -236,147 +317,7 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
 </head>
 <body>
 
-<!-- Единый блок управления звуком и музыкой магазина -->
-<div id="global-sound-ctrl" style="
-    position: fixed;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 99990;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(15, 23, 42, 0.85);
-    border: 1.5px solid rgba(255, 215, 0, 0.45);
-    border-radius: 999px;
-    padding: 6px 12px;
-    backdrop-filter: blur(6px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-    touch-action: manipulation;
-    user-select: none;
-">
-    <button id="sound-mute-btn" type="button" title="Вкл/Выкл звук" style="
-        background: none;
-        border: none;
-        color: #ffd700;
-        font-size: 20px;
-        line-height: 1;
-        cursor: pointer;
-        padding: 2px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    ">🔊</button>
-    <input id="sound-vol-slider" type="range" min="0" max="100" value="70" style="
-        width: 78px;
-        height: 6px;
-        accent-color: #ffd700;
-        cursor: pointer;
-        margin: 0;
-    ">
-</div>
 
-<script>
-(function() {
-    let savedVol = parseInt(localStorage.getItem("rr_master_vol"), 10);
-    if (isNaN(savedVol)) savedVol = 70;
-    let isMuted = localStorage.getItem("rr_master_muted") === "1";
-
-    // Музыка магазина
-    const shopAudio = new Audio("Sound/shop_music.mp3");
-    shopAudio.loop = true;
-    window.shopBgmAudio = shopAudio;
-
-    // Перехват Web Audio API для звуков игры (прыжок, бросок денег и т.д.)
-    const trackedGains = new Set();
-    const OrigAudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (OrigAudioCtx && !OrigAudioCtx._patchedForVolume) {
-        const origCreateGain = OrigAudioCtx.prototype.createGain;
-        const origConnect = AudioNode.prototype.connect;
-        AudioNode.prototype.connect = function(dest, ...args) {
-            if (dest && this.context && dest === this.context.destination) {
-                if (!this.context._masterGain) {
-                    const mg = origCreateGain.call(this.context);
-                    mg.gain.value = isMuted ? 0 : (savedVol / 100);
-                    origConnect.call(mg, this.context.destination);
-                    this.context._masterGain = mg;
-                    trackedGains.add(mg);
-                }
-                return origConnect.call(this, this.context._masterGain, ...args);
-            }
-            return origConnect.call(this, dest, ...args);
-        };
-        OrigAudioCtx._patchedForVolume = true;
-    }
-
-    const muteBtn = document.getElementById("sound-mute-btn");
-    const slider = document.getElementById("sound-vol-slider");
-    slider.value = isMuted ? 0 : savedVol;
-
-    function syncVolume() {
-        const eff = isMuted ? 0 : (savedVol / 100);
-        muteBtn.textContent = (isMuted || eff === 0) ? "🔇" : (eff < 0.45 ? "🔉" : "🔊");
-        shopAudio.muted = (isMuted || eff === 0);
-        shopAudio.volume = eff;
-        trackedGains.forEach(g => {
-            try { g.gain.value = eff; } catch (e) {}
-        });
-        localStorage.setItem("rr_master_vol", String(savedVol));
-        localStorage.setItem("rr_master_muted", isMuted ? "1" : "0");
-    }
-
-    window.startShopBgm = function() {
-        syncVolume();
-        shopAudio.currentTime = 0;
-        shopAudio.play().catch(e => console.log("Shop play err:", e));
-    };
-
-    window.stopShopBgm = function() {
-        shopAudio.pause();
-        shopAudio.currentTime = 0;
-    };
-
-    // Следим за открытием/закрытием #shopScreen
-    function attachShopObserver() {
-        const shopEl = document.getElementById("shopScreen");
-        if (!shopEl) return;
-        const obs = new MutationObserver(() => {
-            if (!shopEl.classList.contains("hidden")) {
-                if (shopAudio.paused) window.startShopBgm();
-            } else {
-                if (!shopAudio.paused) window.stopShopBgm();
-            }
-        });
-        obs.observe(shopEl, { attributes: true, attributeFilter: ["class"] });
-    }
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", attachShopObserver);
-    } else {
-        attachShopObserver();
-    }
-
-    const ctrlBox = document.getElementById("global-sound-ctrl");
-    ["pointerdown", "touchstart", "mousedown", "click"].forEach(evt => {
-        ctrlBox.addEventListener(evt, e => e.stopPropagation());
-    });
-
-    muteBtn.addEventListener("click", () => {
-        isMuted = !isMuted;
-        if (!isMuted && savedVol === 0) savedVol = 50;
-        slider.value = isMuted ? 0 : savedVol;
-        syncVolume();
-    });
-
-    slider.addEventListener("input", () => {
-        const val = parseInt(slider.value, 10);
-        savedVol = val;
-        isMuted = (val === 0);
-        syncVolume();
-    });
-
-    syncVolume();
-})();
-</script>
 
 
 
@@ -2952,5 +2893,179 @@ window.addEventListener('keydown', function(e) {
 })();
 </script>
 
+<!-- Окно настроек звука -->
+<div id="settingsModal" style="
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99995;
+    background: rgba(8, 12, 24, 0.82);
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+">
+    <div style="
+        background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+        border: 2px solid #ffd43b;
+        border-radius: 18px;
+        padding: 22px 24px;
+        width: 100%;
+        max-width: 360px;
+        color: #f8fafc;
+        box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+        text-align: center;
+        font-family: inherit;
+    ">
+        <h2 style="margin: 0 0 18px 0; color: #ffd43b; font-size: 22px; letter-spacing: 0.5px;">⚙️ НАСТРОЙКИ</h2>
+
+        <div style="
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 18px;
+        ">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <span style="font-size: 15px; font-weight: 600;">Общая громкость</span>
+                <span id="settings-vol-label" style="color: #ffd43b; font-weight: 700; font-size: 15px;">70%</span>
+            </div>
+
+            <input id="settings-vol-slider" type="range" min="0" max="100" value="70" style="
+                width: 100%;
+                height: 8px;
+                accent-color: #ffd43b;
+                cursor: pointer;
+                margin-bottom: 14px;
+            ">
+
+            <button id="settings-mute-toggle" type="button" style="
+                width: 100%;
+                padding: 10px 14px;
+                border-radius: 10px;
+                border: 1.5px solid rgba(255, 212, 59, 0.5);
+                background: rgba(255, 212, 59, 0.14);
+                color: #ffd43b;
+                font-size: 15px;
+                font-weight: 700;
+                cursor: pointer;
+            ">🔊 Звук включён</button>
+        </div>
+
+        <button id="settings-close-btn" type="button" style="
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            background: #ffd43b;
+            color: #0f172a;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+        ">ГОТОВО</button>
+    </div>
+</div>
+
+<script>
+(function() {
+    // Музыка магазина
+    const shopAudio = new Audio("Sound/shop_music.mp3");
+    shopAudio.loop = true;
+    window.shopBgmAudio = shopAudio;
+
+    window.startShopBgm = function() {
+        const eff = window.getMasterVolume ? window.getMasterVolume() : 0.7;
+        shopAudio.muted = (eff === 0);
+        shopAudio.volume = eff;
+        shopAudio.currentTime = 0;
+        shopAudio.play().catch(e => console.log("Shop play err:", e));
+    };
+
+    window.stopShopBgm = function() {
+        shopAudio.pause();
+        shopAudio.currentTime = 0;
+    };
+
+    // Следим за открытием/закрытием #shopScreen
+    const shopEl = document.getElementById("shopScreen");
+    if (shopEl) {
+        const obs = new MutationObserver(() => {
+            if (!shopEl.classList.contains("hidden")) {
+                if (shopAudio.paused) window.startShopBgm();
+            } else {
+                if (!shopAudio.paused) window.stopShopBgm();
+            }
+        });
+        obs.observe(shopEl, { attributes: true, attributeFilter: ["class"] });
+    }
+
+    // Привязка UI настроек
+    const modal = document.getElementById("settingsModal");
+    const slider = document.getElementById("settings-vol-slider");
+    const label = document.getElementById("settings-vol-label");
+    const muteBtn = document.getElementById("settings-mute-toggle");
+    const closeBtn = document.getElementById("settings-close-btn");
+
+    function refreshSettingsUI() {
+        const st = window.getMasterAudioState ? window.getMasterAudioState() : { vol: 70, muted: false };
+        const displayVol = st.muted ? 0 : st.vol;
+        slider.value = displayVol;
+        label.textContent = displayVol + "%";
+        if (st.muted || displayVol === 0) {
+            muteBtn.textContent = "🔇 Звук выключен";
+            muteBtn.style.borderColor = "#ff6b6b";
+            muteBtn.style.background = "rgba(255, 107, 107, 0.16)";
+            muteBtn.style.color = "#ff6b6b";
+        } else {
+            muteBtn.textContent = "🔊 Звук включён";
+            muteBtn.style.borderColor = "rgba(255, 212, 59, 0.5)";
+            muteBtn.style.background = "rgba(255, 212, 59, 0.14)";
+            muteBtn.style.color = "#ffd43b";
+        }
+    }
+
+    window.openSettingsModal = function() {
+        refreshSettingsUI();
+        modal.style.display = "flex";
+    };
+
+    slider.addEventListener("input", () => {
+        const val = parseInt(slider.value, 10);
+        if (window.setMasterAudio) window.setMasterAudio(val, val === 0);
+        refreshSettingsUI();
+    });
+
+    muteBtn.addEventListener("click", () => {
+        const st = window.getMasterAudioState ? window.getMasterAudioState() : { vol: 70, muted: false };
+        const nextMuted = !st.muted;
+        const nextVol = (!nextMuted && st.vol === 0) ? 50 : st.vol;
+        if (window.setMasterAudio) window.setMasterAudio(nextVol, nextMuted);
+        refreshSettingsUI();
+    });
+
+    closeBtn.addEventListener("click", () => {
+        modal.style.display = "none";
+    });
+
+    modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.style.display = "none";
+    });
+
+    // Добавляем кнопку "НАСТРОЙКИ" в главное меню рядом с кнопкой магазина
+    const shopMenuBtn = document.querySelector("#mainMenu button[onclick*='shopScreen']");
+    if (shopMenuBtn && !document.getElementById("mainMenuSettingsBtn")) {
+        const btn = document.createElement("button");
+        btn.id = "mainMenuSettingsBtn";
+        btn.type = "button";
+        btn.className = shopMenuBtn.className;
+        btn.style.cssText = shopMenuBtn.style.cssText;
+        btn.textContent = "⚙️ НАСТРОЙКИ";
+        btn.onclick = () => window.openSettingsModal();
+        shopMenuBtn.parentNode.insertBefore(btn, shopMenuBtn.nextSibling);
+    }
+
+    refreshSettingsUI();
+})();
+</script>
 </body>
 </html>
