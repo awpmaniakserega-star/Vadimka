@@ -7,11 +7,25 @@
     input: { left: false, right: false }
   };
 
+  // Скрываем старые кнопки управления раннера по тексту ("ПРЫЖОК", "ДЕЙСТВИЕ")
+  function hideLegacyControls() {
+    document.querySelectorAll('button, div').forEach(el => {
+      if (el.id && el.id.startsWith('rs')) return;
+      const t = (el.textContent || '').trim().toUpperCase();
+      if ((t === 'ПРЫЖОК' || t === 'ДЕЙСТВИЕ' || t === 'АТАКА') && el.children.length === 0) {
+        el.style.display = 'none';
+        el.style.pointerEvents = 'none';
+      }
+    });
+  }
+
   const style = document.createElement('style');
   style.textContent = `
     #bagStats,#bagsPanel,#scoreBox,.bag-counter,[id*="bagStat"],[id*="lootStat"]{display:none!important}
-    #rsHud{position:fixed;top:12px;left:12px;z-index:9500;background:rgba(14,17,26,.88);border:2px solid #fc0;border-radius:14px;padding:8px 14px;color:#fff;font-family:sans-serif;min-width:190px;display:none;pointer-events:none}
-    #rsHudTop{display:flex;justify-content:space-between;font-weight:800;font-size:13px;margin-bottom:6px;color:#fc0}
+    #rsHud{position:fixed;top:12px;left:12px;z-index:9500;background:rgba(14,17,26,.88);border:2px solid #fc0;border-radius:14px;padding:8px 14px;color:#fff;font-family:sans-serif;min-width:190px;display:none;pointer-events:auto}
+    #rsHudTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:13px;margin-bottom:6px;color:#fc0}
+    #rsHudFsBtn{width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,204,0,.6);background:rgba(255,255,255,.1);padding:4px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+    #rsHudFsBtn img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
     .rs-lbl{display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin:3px 0 2px}
     .rs-bg{width:100%;height:8px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden}
     #rsHpFill{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#22c55e)}
@@ -33,7 +47,7 @@
 
   const hud = document.createElement('div');
   hud.id = 'rsHud';
-  hud.innerHTML = '<div id="rsHudTop"><span>RUMANIASWAGGER</span><span id="rsLvl">LVL 1</span></div><div class="rs-lbl"><span>HP</span><span id="rsHpT">20 / 20</span></div><div class="rs-bg"><div id="rsHpFill"></div></div><div class="rs-lbl"><span>EXP</span><span id="rsExpT">0 / 100</span></div><div class="rs-bg"><div id="rsExpFill"></div></div>';
+  hud.innerHTML = '<div id="rsHudTop"><span>RUMANIASWAGGER</span><span id="rsLvl">LVL 1</span><button type="button" id="rsHudFsBtn" title="Экран"><img src="sprites/fullscreen_icon.png" alt="FS"></button></div><div class="rs-lbl"><span>HP</span><span id="rsHpT">20 / 20</span></div><div class="rs-bg"><div id="rsHpFill"></div></div><div class="rs-lbl"><span>EXP</span><span id="rsExpT">0 / 100</span></div><div class="rs-bg"><div id="rsExpFill"></div></div>';
   document.body.appendChild(hud);
 
   const touch = document.createElement('div');
@@ -41,13 +55,29 @@
   touch.innerHTML = '<div class="rs-zl" id="rsZl"></div><div class="rs-zr"><div class="rs-btn" id="rsJmp">▲</div><div class="rs-btn rs-atk" id="rsAtk">⚔️</div></div>';
   document.body.appendChild(touch);
 
+  document.getElementById('rsHudFsBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (typeof window.toggleGameFullscreen === 'function') {
+      window.toggleGameFullscreen(e);
+    } else if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+
   window.rsUpdateHud = function() {
     const s = window.RS_STATE;
-    document.getElementById('rsLvl').textContent = 'LVL ' + s.level;
-    document.getElementById('rsHpT').textContent = Math.max(0, Math.ceil(s.hp)) + ' / ' + s.maxHp;
-    document.getElementById('rsHpFill').style.width = Math.max(0, Math.min(100, s.hp / s.maxHp * 100)) + '%';
-    document.getElementById('rsExpT').textContent = s.exp + ' / ' + s.expToNext;
-    document.getElementById('rsExpFill').style.width = Math.max(0, Math.min(100, s.exp / s.expToNext * 100)) + '%';
+    const lvl = document.getElementById('rsLvl');
+    const hpT = document.getElementById('rsHpT');
+    const hpF = document.getElementById('rsHpFill');
+    const expT = document.getElementById('rsExpT');
+    const expF = document.getElementById('rsExpFill');
+    if (lvl) lvl.textContent = 'LVL ' + s.level;
+    if (hpT) hpT.textContent = Math.max(0, Math.ceil(s.hp)) + ' / ' + s.maxHp;
+    if (hpF) hpF.style.width = Math.max(0, Math.min(100, s.hp / s.maxHp * 100)) + '%';
+    if (expT) expT.textContent = s.exp + ' / ' + s.expToNext;
+    if (expF) expF.style.width = Math.max(0, Math.min(100, s.exp / s.expToNext * 100)) + '%';
   };
 
   window.rsAddExp = function(xp) {
@@ -143,11 +173,13 @@
 
   renderTouch();
   window.rsUpdateHud();
+  hideLegacyControls();
   setInterval(injectSettings, 700);
 
   function loop() {
     const s = window.RS_STATE;
     if (s.atkCd > 0) s.atkCd--;
+    hideLegacyControls();
     if (Array.isArray(s.pits)) s.pits.length = 0;
     if (Array.isArray(s.enemies)) {
       for (let i = s.enemies.length - 1; i >= 0; i--) {
