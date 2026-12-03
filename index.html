@@ -1234,27 +1234,78 @@ function syncGroundShift(groundY) {
   lastGroundY = groundY;
   enemies.forEach(e => { e.y += d; e.baseY += d; });
   items.forEach(i => { i.y += d; });
-  platforms.forEach(p => { p.y += d; });
+  platforms.forEach(pl => { pl.y += d; });
+  pits.forEach(pt => { pt.bridgeY += d; });
+  soundWaves.forEach(w => { w.y += d; });
+  projectiles.forEach(pr => { pr.y += d; });
+  floatingTexts.forEach(t => { t.y += d; });
+  medkits.forEach(m => { m.y += d; });
+  healParticles.forEach(p => { p.y += d; });
+  if (princess) princess.y += d;
+  if (player) player.y += d;
 }
 
-      const brands = ['lacoste', 'versace', 'gucci'];
-    const uniformPlatY = groundY - 118;
-    let blockIdx = 0;
-    for (let x = 750; x < currentLevelCfg.length - 850; x += 1180) {
-      if (!pits.some(p => x > p.x - 180 && x < p.x + p.w + 260)) {
-        const pw = 230;
-        platforms.push({ x: x, y: uniformPlatY, w: pw, h: 20, isCustomBridge: true });
-        if (blockIdx % 3 !== 1) {
-          const b = brands[blockIdx % brands.length];
-          items.push({ x: x + pw / 2 - 18, y: uniformPlatY - 40, w: 36, h: 36, brand: b, isWallet: false, collected: false });
-        }
-        if (blockIdx % 2 === 0) {
-          const b2 = brands[(blockIdx + 1) % brands.length];
-          items.push({ x: x + 560, y: groundY - 40, w: 36, h: 36, brand: b2, isWallet: false, collected: false });
-        }
-        blockIdx++;
-      }
+function resetLevel() {
+  const prof = getActiveProfile();
+  selectedLevelId = prof.selectedLevel || 1;
+  currentLevelCfg = LEVELS_CONFIG[selectedLevelId];
+  const groundY = getGroundY();
+
+  player = {
+    x: 120, y: groundY - 84,
+    w: 72, h: 84,
+    vx: currentLevelCfg.speed,
+    vy: 0,
+    hp: 3, maxHp: 3,
+    ammo: Math.max(0, prof.ammo),
+    jumps: 0, maxJumps: 2,
+    invulnTimer: 0,
+    shootCooldown: 0,
+    drawPocketTimer: 0,
+    runPhase: 0,
+    safeX: 120,
+    stats: {
+      lacoste: (prof.stats && prof.stats.lacoste) || 0,
+      versace: (prof.stats && prof.stats.versace) || 0,
+      gucci: (prof.stats && prof.stats.gucci) || 0
     }
+  };
+
+  projectiles = [];
+  soundWaves = [];
+  enemies = [];
+  items = [];
+  platforms = [];
+  pits = [];
+  floatingTexts = [];
+  medkits = [];
+  healFx = [];
+  healParticles = [];
+  cameraX = 0;
+  gameOver = false;
+
+  princess = { x: currentLevelCfg.length - 220, y: groundY - 104, w: 96, h: 104, celebrating: false, celebrateTimer: 0, idlePhase: 0 };
+
+  for (let x = 1100; x < currentLevelCfg.length - 700; x += currentLevelCfg.pitStep) {
+    const pw = 120 + (x % 45);
+    pits.push({ x, w: pw, bridgeY: groundY - 115, bridgeW: pw + 36 });
+    items.push({ x: x + pw / 2 - 18, y: groundY - 157, w: 36, h: 36, brand: 'versace', isWallet: false, collected: false });
+  }
+
+  const brands = ['lacoste', 'versace', 'gucci'];
+  for (let x = 520; x < currentLevelCfg.length - 600; x += 480) {
+    if (!pits.some(p => x > p.x - 130 && x < p.x + p.w + 130)) {
+      if (Math.random() > 0.35) {
+        const pw = 150 + Math.random() * 70;
+        const py = groundY - (110 + Math.random() * 60);
+        platforms.push({ x, y: py, w: pw, h: 20 });
+        const b = brands[Math.floor(Math.random() * brands.length)];
+        items.push({ x: x + pw / 2 - 18, y: py - 42, w: 36, h: 36, brand: b, isWallet: false, collected: false });
+      }
+      const b2 = brands[Math.floor(Math.random() * brands.length)];
+      items.push({ x: x + 210, y: groundY - 40, w: 36, h: 36, brand: b2, isWallet: false, collected: false });
+    }
+  }
 
   const enemyTypes = ['enemy3', 'enemy_pigeon', 'enemy4', 'enemy6', 'enemy_pigeon'];
   let idx = 0;
@@ -1510,11 +1561,31 @@ function drawRomanianCity() {
   ctx.restore();
 
   pits.forEach(p => {
-      const px = p.x - cameraX;
-      if (px + p.w < -60 || px > w + 60) return;
-      ctx.fillStyle = '#090610';
-      ctx.fillRect(px, groundY, p.w, GROUND_HEIGHT);
-    });
+    const px = p.x - cameraX;
+    if (px + p.bridgeW < -60 || px > w + 60) return;
+
+    ctx.fillStyle = '#090610';
+    ctx.fillRect(px, groundY, p.w, GROUND_HEIGHT);
+
+    const bx = px - 18;
+    const by = 99999;
+    const bw = p.bridgeW;
+    const bh = 20;
+
+    ctx.fillStyle = '#4a2e17';
+    ctx.fillRect(bx + 12, by + bh, 12, groundY - (by + bh));
+    ctx.fillRect(bx + bw - 24, by + bh, 12, groundY - (by + bh));
+
+    ctx.fillStyle = '#6d4322';
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
+    if (textures.bridge) {
+      ctx.fillStyle = textures.bridge;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
+    }
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, bw, bh);
+  });
 }
 
 // Поле зрения врага: наземные смотрят вперёд (влево) и видят игрока на своей высоте,
@@ -3023,7 +3094,7 @@ window.addEventListener('keydown', function(e) {
     window.seagullSprites = {};
     NAMES.forEach(n => {
         const im = new Image();
-        im.src = `sprites/seagull/${n}.png?v=7`;
+        im.src = `sprites/seagull/${n}.png?v=5`;
         window.seagullSprites[n] = im;
     });
 
@@ -3038,11 +3109,11 @@ window.addEventListener('keydown', function(e) {
 
         let birdCount = 0;
         platforms.forEach((pl, pIdx) => {
+            // Редкий спавн чаек: только на каждом 3-м мосту (pIdx % 3 === 1)
             if (pl && pl.w >= 140 && pIdx % 3 === 1) {
-                const w = 44;
-                const h = 46;
-                // Запас 24px от краев настила, чтобы визуально ни клюв, ни хвост не вылезали за мост
-                const pad = 24;
+                const w = 46;
+                const h = 48;
+                const pad = 16;
                 const minX = pl.x + pad;
                 const maxX = Math.max(pl.x + pad + 10, pl.x + pl.w - w - pad);
                 const startX = (minX + maxX) / 2;
@@ -3059,7 +3130,7 @@ window.addEventListener('keydown', function(e) {
                     maxX: maxX,
                     w: w,
                     h: h,
-                    vx: (birdCount % 2 === 0 ? 1 : -1) * 1.05,
+                    vx: (birdCount % 2 === 0 ? 1 : -1) * 1.1,
                     faceDir: (birdCount % 2 === 0 ? 1 : -1),
                     hp: 2,
                     maxHp: 2,
@@ -3086,7 +3157,7 @@ window.addEventListener('keydown', function(e) {
 
         if (en.homePlat) {
             const pl = en.homePlat;
-            const pad = 24;
+            const pad = 16;
             en.minX = pl.x + pad;
             en.maxX = Math.max(pl.x + pad + 10, pl.x + pl.w - en.w - pad);
             en.baseY = pl.y - en.h; if (en.birdState !== 'aggro') en.y = en.baseY; if (en.x < en.minX) en.x = en.minX; if (en.x > en.maxX) en.x = en.maxX;
@@ -3097,6 +3168,7 @@ window.addEventListener('keydown', function(e) {
         const dx = (player.x + player.w / 2) - (en.x + en.w / 2);
         const eyeDiffY = Math.abs(playerEyeY - birdEyeY);
 
+        // Взлетает и атакует ТОЛЬКО когда персонаж ровно на уровне её глаз (±22 px)
         const onEyeLevel = Math.abs(dx) < 420 && eyeDiffY <= 22;
 
         if (onEyeLevel) {
@@ -3146,7 +3218,7 @@ window.addEventListener('keydown', function(e) {
                     en.stateTimer = 200 + Math.floor(Math.random() * 80);
                 }
             } else {
-                const spd = 1.05;
+                const spd = 1.1;
                 if (!en.vx) en.vx = spd;
                 en.x += en.vx;
                 if (en.x <= en.minX) {
@@ -3191,7 +3263,7 @@ window.addEventListener('keydown', function(e) {
         ctx.translate(ex + en.w / 2, en.y + en.h);
         if (dir < 0) ctx.scale(-1, 1);
 
-        const drawSize = 52;
+        const drawSize = 58;
         const recoil = en.hitFlashTimer > 0 ? Math.sin(en.hitFlashTimer * 1.8) * 3 : 0;
         ctx.drawImage(img, -drawSize / 2 + recoil, -drawSize, drawSize, drawSize);
         ctx.restore();
@@ -3204,7 +3276,6 @@ window.addEventListener('keydown', function(e) {
     };
 })();
 </script>
-
 <script>
 window.applyEquippedArtifactStats = function() {
     window._activeArtId = null;
