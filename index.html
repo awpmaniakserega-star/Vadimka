@@ -1173,7 +1173,6 @@ function buildSprite(kind, mouthOpen = 0) {
     g.fillStyle = '#1e293b'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center';
     g.fillText('100', 0, 11);
     g.restore();
-  );
 
     g.strokeStyle = '#ffd43b'; g.lineWidth = 7;
     g.beginPath(); g.arc(160, 198, 38, 0.25, Math.PI - 0.25); g.stroke();
@@ -4009,5 +4008,54 @@ setInterval(function() {
 
 <script src="rs_core.js?v=4"></script>
 <script src="rs_level1.js?v=4"></script>
+
+<script id="rsStartFixV2">
+(function() {
+  function forceStartGame() {
+    const settingsModal = document.getElementById('settingsModal');
+    if (settingsModal) settingsModal.style.display = 'none';
+    ['mainMenu', 'profilesScreen', 'levelSelectScreen', 'shopScreen'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    });
+    const endScr = document.getElementById('endScreen');
+    if (endScr) endScr.style.display = 'none';
+    const hud = document.getElementById('rsHud');
+    if (hud) hud.style.display = 'block';
+    const pBtn = document.getElementById('rsPauseBtn');
+    if (pBtn) pBtn.style.display = 'inline-flex';
+    if (typeof window.gameRunning !== 'undefined') {
+      window.gameRunning = true;
+    }
+    if (typeof window.gameLoop === 'function' && !window._rsLoopStarted) {
+      window._rsLoopStarted = true;
+      requestAnimationFrame(window.gameLoop);
+    }
+  }
+
+  const prevStart = window.startFromMenu;
+  window.startFromMenu = function() {
+    try {
+      if (typeof prevStart === 'function') {
+        const res = prevStart.apply(this, arguments);
+        forceStartGame();
+        return res;
+      }
+    } catch (_e) {}
+    forceStartGame();
+  };
+
+  document.addEventListener('click', function(e) {
+    const target = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!target) return;
+    const txt = (target.textContent || '').trim().toUpperCase();
+    const onclickAttr = (target.getAttribute('onclick') || '').toLowerCase();
+    if (txt.includes('СТАРТ') || onclickAttr.includes('startfrommenu')) {
+      setTimeout(forceStartGame, 20);
+    }
+  }, true);
+})();
+</script>
+
 </body>
 </html>
