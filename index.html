@@ -71,8 +71,8 @@
 <body>
 <div id="orientationOverlay">
   <div class="box">
-    <h2>Вертикальный режим</h2>
-    <p>Игра работает только в вертикальном режиме. Поверни телефон вертикально — игра на паузе до возврата в вертикальный режим.</p>
+    <h2>Горизонтальный режим</h2>
+    <p>Игра работает только в горизонтальном режиме. Поверни телефон горизонтально — игра на паузе до возврата в горизонтальный режим.</p>
   </div>
 </div>
 <div id="stage">
@@ -148,7 +148,7 @@
 
   const stage = document.getElementById("stage"), canvas = document.getElementById("gameCanvas"), ctx = canvas.getContext("2d");
   const overlay = document.getElementById("orientationOverlay");
-  const isPortrait = () => window.innerHeight >= window.innerWidth;
+  const isLandscape = () => window.innerWidth > window.innerHeight;
   const loadImg = (src) => { const img = new Image(); img.src = src; return img; };
 
   const bgImg = loadImg("menu_bg.jpg");
@@ -171,17 +171,17 @@
   function syncShopMusic() {
     if (!shopMusic) return;
     shopMusic.volume = state.soundEnabled ? state.volume : 0;
-    if (state.shopOpen && state.soundEnabled && isPortrait()) shopMusic.play().catch(() => {});
+    if (state.shopOpen && state.soundEnabled && isLandscape()) shopMusic.play().catch(() => {});
     else { shopMusic.pause(); shopMusic.currentTime = 0; }
   }
 
   function updateTouch() {
     const el = document.getElementById("touchControls"), isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
-    el.classList.toggle("active", isPortrait() && state.running && !state.paused && !state.shopOpen && (state.controlMode === "mobile" || (state.controlMode === "auto" && isTouch)));
+    el.classList.toggle("active", isLandscape() && state.running && !state.paused && !state.shopOpen && (state.controlMode === "mobile" || (state.controlMode === "auto" && isTouch)));
   }
 
   function handleOrientation() {
-    const portrait = isPortrait();
+    const portrait = isLandscape();
     overlay.classList.toggle("active", !portrait);
     if (!portrait) {
       if (state.running && !state.paused) {
@@ -222,7 +222,7 @@
     spawnSeagull(); updateHud();
   }
   function startGame() {
-    if (!isPortrait()) { handleOrientation(); return; }
+    if (!isLandscape()) { handleOrientation(); return; }
     resetRun(); state.running = true; state.paused = false; state.autoPausedByRot = false;
     document.getElementById("mainMenu").classList.add("hidden");
     document.getElementById("hud").classList.add("active");
@@ -233,7 +233,7 @@
     if (!state.running) return;
     state.paused = val;
     if (!val) state.autoPausedByRot = false;
-    document.getElementById("pauseModal").classList.toggle("open", val && isPortrait());
+    document.getElementById("pauseModal").classList.toggle("open", val && isLandscape());
     updateTouch();
   }
   function backToMenu() {
@@ -249,7 +249,7 @@
     syncShopMusic(); updateTouch();
   }
   function triggerAttack() {
-    if (!state.running || state.paused || state.shopOpen || !isPortrait() || player.attackCooldown > 0) return;
+    if (!state.running || state.paused || state.shopOpen || !isLandscape() || player.attackCooldown > 0) return;
     player.attackCooldown = 0.28;
     state.attacks.push({ x:player.x + (player.facing > 0 ? player.w : -24), y:player.y + player.h * 0.42, w:24, h:14, vx:player.facing * 460, dmg:player.dmg, life:0.7 });
   }
@@ -262,7 +262,7 @@
 
   let seqStep = 0;
   setInterval(() => {
-    if (!state.shopOpen || !isPortrait()) return;
+    if (!state.shopOpen || !isLandscape()) return;
     const valid = keeperSequence.map(idx => keeperFrames[idx]).filter(img => img && img.complete && img.naturalWidth > 4);
     if (valid.length > 0) {
       document.getElementById("keeperSprite").src = valid[seqStep % valid.length].src;
@@ -285,7 +285,7 @@
   document.getElementById("soundVolume").addEventListener("input", (e) => { state.volume = parseFloat(e.target.value); syncShopMusic(); });
 
   window.addEventListener("keydown", (e) => {
-    if (e.code === "Escape" && state.running && !state.shopOpen && isPortrait()) setPaused(!state.paused);
+    if (e.code === "Escape" && state.running && !state.shopOpen && isLandscape()) setPaused(!state.paused);
     if (e.code === "KeyA" || e.code === "ArrowLeft") input.left = true;
     if (e.code === "KeyD" || e.code === "ArrowRight") input.right = true;
     if (e.code === "KeyW" || e.code === "ArrowUp" || e.code === "Space") { if (state.running && !state.paused) e.preventDefault(); input.up = true; }
@@ -297,7 +297,7 @@
     if (e.code === "KeyW" || e.code === "ArrowUp" || e.code === "Space") input.up = false;
     if (e.code === "KeyF" || e.code === "Enter") input.attack = false;
   });
-  canvas.addEventListener("pointerdown", (e) => { if (state.running && !state.paused && !state.shopOpen && isPortrait() && state.controlMode !== "mobile" && e.pointerType === "mouse") triggerAttack(); });
+  canvas.addEventListener("pointerdown", (e) => { if (state.running && !state.paused && !state.shopOpen && isLandscape() && state.controlMode !== "mobile" && e.pointerType === "mouse") triggerAttack(); });
   function bindBtn(id, keyOrFn) {
     const el = document.getElementById(id); if (!el) return;
     if (typeof keyOrFn === "function") { el.addEventListener("pointerdown", (e) => { e.preventDefault(); keyOrFn(); }); return; }
@@ -309,7 +309,7 @@
   bindBtn("tLeft", "left"); bindBtn("tRight", "right"); bindBtn("tUp", "up"); bindBtn("tAttack", triggerAttack);
 
   function update(dt) {
-    if (!isPortrait()) return;
+    if (!isLandscape()) return;
     state.worldTime += dt;
     const w = stage.clientWidth, floorY = getFloorY(), moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     state.moving = moveX !== 0;
@@ -340,7 +340,7 @@
   }
 
   function render() {
-    if (!isPortrait()) return;
+    if (!isLandscape()) return;
     const w = stage.clientWidth, h = stage.clientHeight, floorY = getFloorY();
     ctx.clearRect(0, 0, w, h);
     if (bgImg.complete && bgImg.naturalWidth > 0) ctx.drawImage(bgImg, 0, 0, w, h);
@@ -378,7 +378,7 @@
   function loop(ts) {
     if (!state.lastTime) state.lastTime = ts;
     const dt = Math.min(0.05, (ts - state.lastTime) / 1000); state.lastTime = ts;
-    if (state.running && !state.paused && !state.shopOpen && isPortrait()) update(dt);
+    if (state.running && !state.paused && !state.shopOpen && isLandscape()) update(dt);
     render(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
