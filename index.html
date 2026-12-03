@@ -3641,7 +3641,7 @@ setInterval(function() {
   function loadBank(paths) {
     return paths.map((srcPath) => {
       const img = new Image();
-      img.src = srcPath + '?v=3d_reslice_v3';
+      img.src = srcPath + '?v=3d_run_fast_v4';
       return img;
     });
   }
@@ -3883,7 +3883,7 @@ setInterval(function() {
     }
 
     if (hasBankReady('run')) {
-      const idx = Math.floor(st.runPhaseMs / 95) % bank.run.length;
+      const idx = Math.floor(st.runPhaseMs / 65) % bank.run.length;
       return pickFrameFromList(bank.run, idx);
     }
 
