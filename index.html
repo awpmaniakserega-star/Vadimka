@@ -226,10 +226,10 @@
   try { shopMusic = new Audio("Sound/shop_music.mp3"); shopMusic.loop = true; } catch (e) {}
 
   const state = { running:false, paused:false, autoPausedByRot:false, shopOpen:false, controlMode:"auto", soundEnabled:true, volume:0.6, wave:1, currentLevel:1, unlockedLevels:1, cameraX:0, levelWidth:1800, lastTime:0, runAnimTime:0, worldTime:0, moving:false, attacks:[] };
-  const player = { x:70, y:0, w:54, h:72, vx:0, vy:0, speed:230, jumpSpeed:540, hp:20, maxHp:20, level:1, exp:0, expToNext:50, dmg:10, attackCooldown:0, facing:1, onGround:false };
-  const input = { left:false, right:false, up:false, attack:false };
+  const player = { x:70, y:0, carpetY:0, jumpZ:0, vz:0, w:54, h:72, vx:0, vy:0, speed:230, vSpeed:135, jumpSpeed:480, hp:20, maxHp:20, level:1, exp:0, expToNext:50, dmg:10, attackCooldown:0, facing:1, onGround:true };
+  const input = { left:false, right:false, up:false, down:false, jump:false, attack:false };
 
-  const CAMERA_ZOOM = 2.9; // Приближение камеры к персонажу (1.0 = далеко, 1.45 = ближе)
+  const CAMERA_ZOOM = 2.32; // Приближение камеры к персонажу (1.0 = далеко, 1.45 = ближе)
   const getFloorY = () => Math.floor(stage.clientHeight * 0.82);
 
   function syncShopMusic() {
@@ -390,13 +390,17 @@
     if (e.code === "Escape" && state.running && !state.shopOpen && isLandscape()) setPaused(!state.paused);
     if (e.code === "KeyA" || e.code === "ArrowLeft") input.left = true;
     if (e.code === "KeyD" || e.code === "ArrowRight") input.right = true;
-    if (e.code === "KeyW" || e.code === "ArrowUp" || e.code === "Space") { if (state.running && !state.paused) e.preventDefault(); input.up = true; }
+    if (e.code === "KeyW" || e.code === "ArrowUp") { if (state.running && !state.paused) e.preventDefault(); input.up = true; }
+    if (e.code === "KeyS" || e.code === "ArrowDown") { if (state.running && !state.paused) e.preventDefault(); input.down = true; }
+    if (e.code === "Space") { if (state.running && !state.paused) { e.preventDefault(); input.jump = true; } }
     if (e.code === "KeyF" || e.code === "Enter") input.attack = true;
   });
   window.addEventListener("keyup", (e) => {
     if (e.code === "KeyA" || e.code === "ArrowLeft") input.left = false;
     if (e.code === "KeyD" || e.code === "ArrowRight") input.right = false;
-    if (e.code === "KeyW" || e.code === "ArrowUp" || e.code === "Space") input.up = false;
+    if (e.code === "KeyW" || e.code === "ArrowUp") input.up = false;
+    if (e.code === "KeyS" || e.code === "ArrowDown") input.down = false;
+    if (e.code === "Space") input.jump = false;
     if (e.code === "KeyF" || e.code === "Enter") input.attack = false;
   });
   canvas.addEventListener("pointerdown", (e) => { if (state.running && !state.paused && !state.shopOpen && isLandscape() && state.controlMode !== "mobile" && e.pointerType === "mouse") triggerAttack(); });
@@ -444,12 +448,10 @@
       const showBg = state.running && !state.shopOpen && isLandscape();
       levelBgLayer.style.display = showBg ? "block" : "none";
       if (showBg) {
-        const bgW = Math.max(w, state.levelWidth || w) * CAMERA_ZOOM;
-        const bgH = h * CAMERA_ZOOM;
-        const offsetY = -(bgH - h) * 0.72;
+        const bgW = Math.max(w, state.levelWidth || w);
         levelBgLayer.style.width = bgW + "px";
-        levelBgLayer.style.height = bgH + "px";
-        levelBgLayer.style.transform = `translate3d(${-(state.cameraX || 0) * CAMERA_ZOOM}px, ${offsetY}px, 0)`;
+        levelBgLayer.style.height = h + "px";
+        levelBgLayer.style.transform = `translate3d(${-(state.cameraX || 0) * 0.35}px, 0px, 0)`;
       }
     }
     ctx.fillStyle = "#141926"; ctx.fillRect(0, 0, w, h);
