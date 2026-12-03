@@ -1234,80 +1234,8 @@ function syncGroundShift(groundY) {
   lastGroundY = groundY;
   enemies.forEach(e => { e.y += d; e.baseY += d; });
   items.forEach(i => { i.y += d; });
-      platforms.forEach(pl => {
-      const px = pl.x - cameraX;
-      if (px + pl.w < -120 || px > w + 120) return;
-      if (!window.customBridgeImg) {
-        window.customBridgeImg = new Image();
-        window.customBridgeImg.src = 'sprites/bridge_float.png?v=3';
-      }
-      if (window.customBridgeImg.complete && window.customBridgeImg.naturalWidth) {
-        const sprW = pl.w + 68;
-        const sprH = sprW * (window.customBridgeImg.naturalHeight / window.customBridgeImg.naturalWidth);
-        const drawX = px - 34;
-        const drawY = pl.y - sprH * 0.42;
-        ctx.drawImage(window.customBridgeImg, drawX, drawY, sprW, sprH);
-      } else {
-        ctx.fillStyle = '#57534e';
-        ctx.fillRect(px, pl.y, pl.w, pl.h);
-      }
-    });
-  pits.forEach(pt => { pt.bridgeY += d; });
-  soundWaves.forEach(w => { w.y += d; });
-  projectiles.forEach(pr => { pr.y += d; });
-  floatingTexts.forEach(t => { t.y += d; });
-  medkits.forEach(m => { m.y += d; });
-  healParticles.forEach(p => { p.y += d; });
-  if (princess) princess.y += d;
-  if (player) player.y += d;
+  platforms.forEach(p => { p.y += d; });
 }
-
-function resetLevel() {
-  const prof = getActiveProfile();
-  selectedLevelId = prof.selectedLevel || 1;
-  currentLevelCfg = LEVELS_CONFIG[selectedLevelId];
-  const groundY = getGroundY();
-
-  player = {
-    x: 120, y: groundY - 84,
-    w: 72, h: 84,
-    vx: currentLevelCfg.speed,
-    vy: 0,
-    hp: 3, maxHp: 3,
-    ammo: Math.max(0, prof.ammo),
-    jumps: 0, maxJumps: 2,
-    invulnTimer: 0,
-    shootCooldown: 0,
-    drawPocketTimer: 0,
-    runPhase: 0,
-    safeX: 120,
-    stats: {
-      lacoste: (prof.stats && prof.stats.lacoste) || 0,
-      versace: (prof.stats && prof.stats.versace) || 0,
-      gucci: (prof.stats && prof.stats.gucci) || 0
-    }
-  };
-
-  projectiles = [];
-  soundWaves = [];
-  enemies = [];
-  items = [];
-  platforms = [];
-  pits = [];
-  floatingTexts = [];
-  medkits = [];
-  healFx = [];
-  healParticles = [];
-  cameraX = 0;
-  gameOver = false;
-
-  princess = { x: currentLevelCfg.length - 220, y: groundY - 104, w: 96, h: 104, celebrating: false, celebrateTimer: 0, idlePhase: 0 };
-
-  for (let x = 1100; x < currentLevelCfg.length - 700; x += currentLevelCfg.pitStep) {
-    const pw = 120 + (x % 45);
-    pits.push({ x, w: pw, bridgeY: groundY - 115, bridgeW: pw + 36 });
-    items.push({ x: x + pw / 2 - 18, y: groundY - 157, w: 36, h: 36, brand: 'versace', isWallet: false, collected: false });
-  }
 
       const brands = ['lacoste', 'versace', 'gucci'];
     const uniformPlatY = groundY - 118;
@@ -1582,30 +1510,11 @@ function drawRomanianCity() {
   ctx.restore();
 
   pits.forEach(p => {
-    const px = p.x - cameraX;
-    if (px + p.bridgeW < -60 || px > w + 60) return;
-
-    ctx.fillStyle = '#090610';
-    ctx.fillRect(px, groundY, p.w, GROUND_HEIGHT);
-
-    const bx = px - 18;
-    const by = p.bridgeY;
-    const bw = p.bridgeW;
-    const bh = 20;
-
-          ctx.save();
-      const gBridge = ctx.createLinearGradient(bx, by, bx, by + bh);
-      gBridge.addColorStop(0, '#78716c');
-      gBridge.addColorStop(1, '#44403c');
-      ctx.fillStyle = gBridge;
-      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(bx + 2, by + 1, bw - 4, 3);
-      ctx.strokeStyle = '#292524';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(bx, by, bw, bh);
-      ctx.restore();
-  });
+      const px = p.x - cameraX;
+      if (px + p.w < -60 || px > w + 60) return;
+      ctx.fillStyle = '#090610';
+      ctx.fillRect(px, groundY, p.w, GROUND_HEIGHT);
+    });
 }
 
 // Поле зрения врага: наземные смотрят вперёд (влево) и видят игрока на своей высоте,
@@ -1838,7 +1747,7 @@ function gameLoop() {
 
   pits.forEach(p => {
     const bx = p.x - 18;
-    const by = p.bridgeY;
+    const by = 99999;
     const bw = p.bridgeW;
     if (player.vy >= 0 &&
         player.x + player.w * 0.7 > bx &&
@@ -3178,7 +3087,7 @@ window.addEventListener('keydown', function(e) {
             const pad = 24;
             en.minX = pl.x + pad;
             en.maxX = Math.max(pl.x + pad + 10, pl.x + pl.w - en.w - pad);
-            en.baseY = pl.y - en.h;
+            en.baseY = pl.y - en.h; if (en.birdState !== 'aggro') en.y = en.baseY; if (en.x < en.minX) en.x = en.minX; if (en.x > en.maxX) en.x = en.maxX;
         }
 
         const birdEyeY = en.baseY + en.h * 0.30;
