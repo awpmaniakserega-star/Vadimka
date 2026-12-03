@@ -4008,20 +4008,26 @@ setInterval(function() {
 
 
 
-<!-- FS_FIX_V4_START -->
+
+
+
+<!-- FS_FIX_V6_START -->
 <style>
-  #fsLockOverlay, #fullscreenOverlay, #forceFullscreen, .force-fullscreen-overlay, [id*="fsOverlay"], [id*="fullscreenLock"] {
+  #fsLockOverlay, #fullscreenOverlay, #forceFullscreen, .force-fullscreen-overlay,
+  [id*="fsOverlay"], [id*="fullscreenLock"], [id*="fsGate"], [class*="fs-gate"] {
     display: none !important;
+    visibility: hidden !important;
     pointer-events: none !important;
-    opacity: 0 !important;
   }
+
   .rr-start-row {
-    display: inline-flex !important;
+    display: flex !important;
     align-items: stretch !important;
     justify-content: center !important;
     gap: 10px !important;
-    vertical-align: middle !important;
+    width: 100% !important;
   }
+
   #rrFullscreenBtn {
     display: inline-flex !important;
     align-items: center !important;
@@ -4033,29 +4039,29 @@ setInterval(function() {
     box-sizing: border-box !important;
     flex-shrink: 0 !important;
     touch-action: manipulation !important;
+    color: #ffffff !important;
+    opacity: 1 !important;
+    visibility: visible !important;
   }
-  #rrFullscreenBtn img {
-    width: 58% !important;
-    height: 58% !important;
-    object-fit: contain !important;
-    pointer-events: none !important;
+
+  #rrFullscreenBtn svg {
+    width: 54% !important;
+    height: 54% !important;
     display: block !important;
+    pointer-events: none !important;
   }
-  /* Максимальное растягивание для iPhone */
+
   html.rr-ios-fs, body.rr-ios-fs {
     position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
+    inset: 0 !important;
     width: 100vw !important;
-    height: 100vh !important;
     height: 100dvh !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: hidden !important;
     background: #000 !important;
   }
+
   html.rr-ios-fs canvas, body.rr-ios-fs canvas {
     width: 100vw !important;
     height: 100dvh !important;
@@ -4063,7 +4069,7 @@ setInterval(function() {
     max-height: 100dvh !important;
     display: block !important;
   }
-  /* Модальное окно-подсказка для iPhone */
+
   #rrIosModal {
     position: fixed;
     inset: 0;
@@ -4111,6 +4117,45 @@ setInterval(function() {
   window.requireFullscreen = false;
   window.forceFullscreen = false;
 
+  // Иконка "Развернуть" (4 стрелки наружу)
+  const SVG_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line><polyline points="3 9 3 3 9 3"></polyline><polyline points="21 15 21 21 15 21"></polyline><line x1="3" y1="3" x2="10" y2="10"></line><line x1="21" y1="21" x2="14" y2="14"></line></svg>';
+
+  // Иконка "Уменьшить" (4 стрелки внутрь)
+  const SVG_COMPRESS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line><polyline points="10 4 10 10 4 10"></polyline><polyline points="14 20 14 14 20 14"></polyline><line x1="3" y1="3" x2="10" y2="10"></line><line x1="14" y1="14" x2="21" y2="21"></line></svg>';
+
+  function isFullscreenNow() {
+    return !!(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement ||
+      document.documentElement.classList.contains('rr-ios-fs')
+    );
+  }
+
+  function updateFsIcon() {
+    const btn = document.getElementById('rrFullscreenBtn');
+    if (!btn) return;
+    const active = isFullscreenNow();
+    btn.innerHTML = active ? SVG_COMPRESS : SVG_EXPAND;
+    btn.title = active ? 'Уменьшить экран' : 'На весь экран';
+  }
+
+  function purgeFullscreenGate() {
+    document.querySelectorAll('div, section, aside').forEach(el => {
+      if (el.id === 'rrIosModal' || el.id === 'rrIosModalBox') return;
+      const txt = (el.innerText || '').toLowerCase();
+      if ((txt.includes('игра запускается только в полноэкранном') || txt.includes('открыть на весь экран')) &&
+          el.querySelectorAll('canvas').length === 0) {
+        el.remove();
+      }
+    });
+    const menu = document.getElementById('mainMenu');
+    if (menu && getComputedStyle(menu).display === 'none') {
+      menu.style.display = '';
+    }
+  }
+
   const ua = navigator.userAgent || '';
   const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isInApp = /Telegram|Instagram|FBAN|FBAV|WhatsApp|Viber/i.test(ua);
@@ -4123,8 +4168,8 @@ setInterval(function() {
     const modal = document.createElement('div');
     modal.id = 'rrIosModal';
     const text = isInApp
-      ? 'Ты открыла игру внутри браузера Telegram — Apple блокирует там полный экран.<br><br>Нажми внизу <b>значок компаса (Открыть в Safari)</b>, а затем <b>«Поделиться» → «На экран „Домой“»</b>.'
-      : 'На iPhone Safari запрещает сайтам включать полный экран кнопкой.<br><br>Чтобы убрать верхнюю и нижнюю панели на 100%, нажми внизу Safari <b>«Поделиться» (квадрат со стрелкой) → «На экран „Домой“»</b>.';
+      ? 'Игра открыта во встроенном браузере Telegram — Apple блокирует там полный экран.<br><br>Нажми внизу <b>значок компаса (Открыть в Safari)</b>, а затем <b>«Поделиться» → «На экран „Домой“»</b>.'
+      : 'На iPhone Safari запрещает сайтам включать полный экран кнопкой.<br><br>Чтобы убрать верхнюю и нижнюю панели на 100%, нажми внизу Safari <b>«Поделиться» → «На экран „Домой“»</b>.';
     modal.innerHTML = `
       <div id="rrIosModalBox">
         <h3>Полный экран на iPhone</h3>
@@ -4145,13 +4190,16 @@ setInterval(function() {
     const el = doc.documentElement;
     const isNativeFs = !!(doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement || doc.msFullscreenElement);
 
-    if (isNativeFs) {
+    if (isNativeFs || el.classList.contains('rr-ios-fs')) {
       try {
-        if (doc.exitFullscreen) await doc.exitFullscreen();
-        else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+        if (isNativeFs) {
+          if (doc.exitFullscreen) await doc.exitFullscreen();
+          else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+        }
       } catch (err) {}
       el.classList.remove('rr-ios-fs');
       doc.body.classList.remove('rr-ios-fs');
+      updateFsIcon();
       window.dispatchEvent(new Event('resize'));
       return;
     }
@@ -4163,47 +4211,57 @@ setInterval(function() {
         if (screen.orientation && screen.orientation.lock) {
           screen.orientation.lock('landscape').catch(() => {});
         }
+        updateFsIcon();
         window.dispatchEvent(new Event('resize'));
         return;
       } catch (err) {}
     }
 
-    // Для iPhone: включаем максимальный разворот вьюпорта + показываем инструкцию, если не запущено с рабочего стола
-    const active = el.classList.toggle('rr-ios-fs');
-    doc.body.classList.toggle('rr-ios-fs', active);
+    el.classList.add('rr-ios-fs');
+    doc.body.classList.add('rr-ios-fs');
+    updateFsIcon();
     window.dispatchEvent(new Event('resize'));
 
-    if (isIOS && !isStandalone && active) {
+    if (isIOS && !isStandalone) {
       openIosModal();
     }
   };
 
   function setupFullscreenButton() {
+    purgeFullscreenGate();
+
     const buttons = Array.from(document.querySelectorAll('button, a, div[role="button"]'));
     const startBtn = buttons.find(b => {
       const t = (b.innerText || b.textContent || '').trim().toLowerCase();
-      return t === 'старт' || t === 'start' || t === 'играть' || (b.id && b.id.toLowerCase().includes('start'));
+      return t.includes('старт') || t === 'start' || (b.id && b.id.toLowerCase().includes('start'));
     });
     if (!startBtn) return;
 
-    let fsBtn = document.getElementById('rrFullscreenBtn') || buttons.find(b =>
-      b !== startBtn && ((b.id && b.id.toLowerCase().includes('full')) ||
-      (b.getAttribute('onclick') || '').toLowerCase().includes('full'))
-    );
+    buttons.forEach(b => {
+      if (b !== startBtn && b.id !== 'rrFullscreenBtn' &&
+          ((b.id && b.id.toLowerCase().includes('full')) ||
+           (b.getAttribute('onclick') || '').toLowerCase().includes('full') ||
+           b.querySelector('img[src*="fullscreen"]'))) {
+        b.remove();
+      }
+    });
+
+    let fsBtn = document.getElementById('rrFullscreenBtn');
     if (!fsBtn) {
       fsBtn = document.createElement('button');
       fsBtn.type = 'button';
+      fsBtn.id = 'rrFullscreenBtn';
     }
-    fsBtn.id = 'rrFullscreenBtn';
-    fsBtn.title = 'На весь экран';
-    fsBtn.innerHTML = '<img src="sprites/fullscreen_icon.png?v=2" alt="Fullscreen">';
     fsBtn.onclick = window.toggleGameFullscreen;
+    updateFsIcon();
 
-    const cs = getComputedStyle(startBtn);
+    const menuBtns = buttons.filter(b => b !== startBtn && b.id !== 'rrFullscreenBtn' && b.offsetHeight > 25);
+    const refBtn = menuBtns[0] || startBtn;
+    const cs = getComputedStyle(refBtn);
     fsBtn.style.background = cs.background;
     fsBtn.style.backgroundColor = cs.backgroundColor;
     fsBtn.style.border = cs.border;
-    fsBtn.style.borderRadius = cs.borderRadius;
+    fsBtn.style.borderRadius = getComputedStyle(startBtn).borderRadius;
     fsBtn.style.boxShadow = cs.boxShadow;
 
     if (!startBtn.parentElement.classList.contains('rr-start-row')) {
@@ -4222,21 +4280,26 @@ setInterval(function() {
         fsBtn.style.height = rect.height + 'px';
         fsBtn.style.width = rect.height + 'px';
       }
+      updateFsIcon();
     };
     syncSize();
     setTimeout(syncSize, 150);
     window.addEventListener('resize', syncSize);
   }
 
+  document.addEventListener('fullscreenchange', updateFsIcon);
+  document.addEventListener('webkitfullscreenchange', updateFsIcon);
+
+  purgeFullscreenGate();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', setupFullscreenButton);
   } else {
     setupFullscreenButton();
   }
-  setTimeout(setupFullscreenButton, 400);
+  setTimeout(setupFullscreenButton, 300);
 })();
 </script>
-<!-- FS_FIX_V4_END -->
+<!-- FS_FIX_V6_END -->
 
 </body>
 </html>
