@@ -1383,7 +1383,7 @@ const GRAVITY = 0.62;
 const GROUND_HEIGHT = 78;
 
 let currentLevelCfg = LEVELS_CONFIG[1];
-let player = {};
+let player = {}; if (window.RS_STATE) window.RS_STATE.player = player;
 let projectiles = [];
 let soundWaves = [];
 let enemies = [];
