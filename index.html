@@ -41,6 +41,14 @@
 </style>
 </head>
 <body>
+<script>
+if (new URLSearchParams(window.location.search).get("dev") !== "1") {
+  window.addEventListener("DOMContentLoaded", function() {
+    document.body.innerHTML = "<div style=\"display:flex;align-items:center;justify-content:center;height:100dvh;background:#0c0e13;color:#ffcc00;font-family:system-ui,sans-serif;text-align:center;padding:20px;\"><div><h1>РУМЫНСКИЙ СВАГЕР</h1><p style=\"color:#f8fafc;font-size:20px;\">Идут обновления игры</p></div></div>";
+  });
+}
+</script>
+
 <canvas id="gameCanvas"></canvas>
 <div id="hud">
   <div class="hud-box">
