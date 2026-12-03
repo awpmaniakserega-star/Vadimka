@@ -23,7 +23,10 @@
   #orientationOverlay p { margin:0; font-size:15px; color:var(--text); line-height:1.45; }
 
   /* Статичное главное меню на menu_bg.jpg */
-  #mainMenu { position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:18px; background:linear-gradient(rgba(8,10,16,0.32),rgba(8,10,16,0.65)),url("menu_bg.jpg") center center / cover no-repeat; }
+  #mainMenu { position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:clamp(12px,4vw,24px); background:linear-gradient(rgba(7,9,14,0.62),rgba(7,9,14,0.82)),url("menu_bg.jpg") center center / cover no-repeat; }
+  @media (max-aspect-ratio: 9/16) {
+    #mainMenu { background:linear-gradient(rgba(7,9,14,0.65),rgba(7,9,14,0.85)),url("menu_bg.jpg") center center / contain no-repeat, #090b10; }
+  }
   #mainMenu.hidden { display:none; }
   .menu-title { font-size:clamp(28px,7.5vw,44px); font-weight:900; text-align:center; color:var(--accent); text-shadow:0 4px 16px rgba(0,0,0,0.92); line-height:1.1; }
   .start-row { display:flex; align-items:center; gap:10px; }
@@ -42,7 +45,7 @@
   .exp-fill { background:var(--accent-2); }
 
   /* Магазин */
-  #shopScreen { position:absolute; inset:0; z-index:30; display:none; flex-direction:column; justify-content:space-between; padding:12px; background:url("shop_bg.jpg") center/cover no-repeat; }
+  #shopScreen { position:absolute; inset:0; z-index:30; display:none; flex-direction:column; justify-content:space-between; padding:12px; background:linear-gradient(rgba(8,10,16,0.28),rgba(8,10,16,0.45)),url("shop_bg.jpg") center/cover no-repeat; }
   #shopScreen.open { display:flex; }
   .shop-top { display:flex; justify-content:space-between; align-items:center; background:rgba(12,16,26,0.82); padding:8px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); }
   .shop-top h2 { margin:0; font-size:18px; color:var(--accent); }
@@ -107,7 +110,7 @@
       <button class="btn secondary" id="closeShop" style="padding:6px 12px;font-size:13px;">Назад</button>
     </div>
     <div class="shop-scene">
-      <img id="keeperSprite" src="sprites/keeper/frame_0.png?v=clean3" alt="Продавец" onerror="this.src='shop_keeper.png'" />
+      <img id="keeperSprite" src="sprites/keeper/frame_0.png?v=smooth1" alt="Продавец" onerror="this.src='shop_keeper.png'" />
       <img id="shopCounter" src="sprites/shop_table_clean.png?v=clean3" alt="Столик" onerror="this.src='shop_table.jpg'" />
     </div>
     <div class="empty-slots">
@@ -155,7 +158,7 @@
   const seagullWalk = [1,2,3,4].map(i => loadImg(`seagull/walk_${i}.png`));
   const seagullFly = [1,2,3].map(i => loadImg(`seagull/fly_${i}.png`));
   const heroFrames = [1,2,3,4,5,6].map(i => loadImg(`sprites/hero3d/frames/run_${i}.png`));
-  const keeperFrames = [0,1,2,3,4,5].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=clean3`));
+  const keeperFrames = [0,1,2,3,4,5].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=smooth1`));
   // Последовательность кадров продавца (можно менять порядок индексов под цифры/буквы на спрайте)
   const keeperSequence = [0, 1, 2, 3, 4, 5];
 
@@ -268,7 +271,7 @@
       document.getElementById("keeperSprite").src = valid[seqStep % valid.length].src;
       seqStep++;
     }
-  }, 240);
+  }, 420);
 
   document.getElementById("btnFullscreenToggle").addEventListener("click", async () => { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch (e) {} });
   document.getElementById("btnStart").addEventListener("click", startGame);
