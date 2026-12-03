@@ -2,6 +2,30 @@
 <html lang="ru">
 <head>
 
+<!-- SAFE_DOM_SHIM_START -->
+<script>
+(function() {
+  const origGetById = document.getElementById.bind(document);
+  const dummyCache = {};
+  document.getElementById = function(id) {
+    const el = origGetById(id);
+    if (el) return el;
+    if (id && /full|fs|overlay|gate|lock/i.test(id) && id !== 'rrFullscreenBtn' && id !== 'rrIosModal') {
+      if (!dummyCache[id]) {
+        const d = document.createElement('div');
+        d.id = id;
+        d.style.display = 'none';
+        dummyCache[id] = d;
+      }
+      return dummyCache[id];
+    }
+    return null;
+  };
+})();
+</script>
+<!-- SAFE_DOM_SHIM_END -->
+
+
 <!-- ANTI_FS_GATE_START -->
 <style>
   [id*="fsGate"], [id*="fullscreenGate"], [id*="fsLock"], [id*="fullscreenLock"],
@@ -3065,7 +3089,7 @@ window.addEventListener('keydown', function(e) {
     if (e.repeat) return;
     const btn = document.getElementById('btnJump');
     if (btn) {
-      btn.classList.add('pressed');
+      if (btn) btn.classList.add('pressed');
       btn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
       setTimeout(() => btn.classList.remove('pressed'), 120);
     }
