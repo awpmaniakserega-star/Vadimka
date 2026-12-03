@@ -1,6 +1,44 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+
+<!-- ANTI_FS_GATE_START -->
+<style>
+  [id*="fsGate"], [id*="fullscreenGate"], [id*="fsLock"], [id*="fullscreenLock"],
+  [id*="fsOverlay"], [class*="fs-gate"], [class*="fullscreen-gate"], [class*="fullscreen-lock"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+<script>
+(function() {
+  window.requireFullscreen = false;
+  window.forceFullscreen = false;
+
+  function killGate() {
+    const nodes = document.querySelectorAll('div, section, aside, p, h1, h2, h3, button');
+    nodes.forEach(el => {
+      const t = (el.textContent || '').toLowerCase();
+      if (t.includes('игра запускается только в полноэкранном') || t.includes('открыть на весь экран')) {
+        let box = el;
+        while (box.parentElement && box.parentElement !== document.body && box.parentElement.querySelectorAll('canvas').length === 0 && (box.parentElement.innerText || '').length < 300) {
+          box = box.parentElement;
+        }
+        box.remove();
+      }
+    });
+  }
+
+  const observer = new MutationObserver(killGate);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', killGate);
+  setInterval(killGate, 300);
+})();
+</script>
+<!-- ANTI_FS_GATE_END -->
+
 <script>
 (function() {
     let savedVol = parseInt(localStorage.getItem("rr_master_vol"), 10);
@@ -444,7 +482,7 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
 
 
 
-<div id="fs-lock-overlay" style="position:fixed;inset:0;z-index:999999;background:rgba(10,10,15,0.96);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;color:#fff;font-family:sans-serif;touch-action:manipulation;"><h2 style="margin:0 0 12px;font-size:26px;color:#ffcc00;text-transform:uppercase;">Румынский Раннер</h2><p style="margin:0 0 28px;font-size:16px;color:#ccc;max-width:340px;line-height:1.4;">Игра запускается только в полноэкранном режиме.</p><button id="fs-enter-btn" style="padding:16px 36px;font-size:18px;font-weight:bold;color:#111;background:linear-gradient(180deg,#ffd700 0%,#ffaa00 100%);border:none;border-radius:12px;box-shadow:0 6px 20px rgba(255,170,0,0.4);cursor:pointer;text-transform:uppercase;">Открыть на весь экран</button></div>
+
 
 <div id="rotateNotice">
   <div>
