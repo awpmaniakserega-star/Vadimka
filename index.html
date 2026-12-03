@@ -10,14 +10,20 @@
   html,body { margin:0; padding:0; width:100%; height:100dvh; overflow:hidden; background:var(--bg); color:var(--text); font-family:system-ui,sans-serif; }
   #stage { position:relative; width:100%; height:100dvh; overflow:hidden; background:#121726; }
   #gameCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
-  /* Блокировка если экран не вертикальный */
-  #portraitLock { position:fixed; inset:0; z-index:99; display:none; align-items:center; justify-content:center; text-align:center; padding:24px; background:#090b10; color:var(--accent); }
-  @media (orientation: landscape) {
-    #portraitLock { display:flex; }
-    #stage { display:none !important; }
+
+  /* Заглушка вертикального режима: появляется сразу при горизонтальном положении и ставит игру на паузу */
+  #orientationOverlay {
+    position:fixed; inset:0; z-index:999; display:none;
+    align-items:center; justify-content:center; text-align:center; padding:24px;
+    background:rgba(9,11,16,0.96); color:var(--accent);
   }
+  #orientationOverlay.active { display:flex; }
+  #orientationOverlay .box { max-width:380px; background:#131826; border:1px solid rgba(255,204,0,0.35); border-radius:16px; padding:22px; }
+  #orientationOverlay h2 { margin:0 0 10px; font-size:21px; color:var(--accent); }
+  #orientationOverlay p { margin:0; font-size:15px; color:var(--text); line-height:1.45; }
+
   /* Статичное главное меню на menu_bg.jpg */
-  #mainMenu { position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:18px; background:linear-gradient(rgba(8,10,16,0.32),rgba(8,10,16,0.65)),url("menu_bg.jpg") center center / cover no-repeat; transition:none; animation:none; }
+  #mainMenu { position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:18px; background:linear-gradient(rgba(8,10,16,0.32),rgba(8,10,16,0.65)),url("menu_bg.jpg") center center / cover no-repeat; }
   #mainMenu.hidden { display:none; }
   .menu-title { font-size:clamp(28px,7.5vw,44px); font-weight:900; text-align:center; color:var(--accent); text-shadow:0 4px 16px rgba(0,0,0,0.92); line-height:1.1; }
   .start-row { display:flex; align-items:center; gap:10px; }
@@ -26,6 +32,7 @@
   .icon-btn { width:46px; height:46px; border-radius:12px; border:1px solid rgba(255,255,255,0.2); background:rgba(18,24,36,0.9); color:var(--text); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
   .icon-btn img { width:24px; height:24px; object-fit:contain; }
   .menu-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+
   #hud { position:absolute; top:max(8px,env(safe-area-inset-top)); left:8px; right:8px; z-index:10; display:none; justify-content:space-between; align-items:flex-start; gap:8px; pointer-events:none; }
   #hud.active { display:flex; }
   .hud-box { background:var(--panel); border:1px solid rgba(255,255,255,0.14); border-radius:12px; padding:7px 10px; font-size:12px; pointer-events:auto; }
@@ -33,16 +40,18 @@
   .bar > i { display:block; height:100%; }
   .hp-fill { background:var(--danger); }
   .exp-fill { background:var(--accent-2); }
+
   /* Магазин */
   #shopScreen { position:absolute; inset:0; z-index:30; display:none; flex-direction:column; justify-content:space-between; padding:12px; background:url("shop_bg.jpg") center/cover no-repeat; }
   #shopScreen.open { display:flex; }
   .shop-top { display:flex; justify-content:space-between; align-items:center; background:rgba(12,16,26,0.82); padding:8px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); }
   .shop-top h2 { margin:0; font-size:18px; color:var(--accent); }
-  .shop-scene { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:200px; margin:8px 0; }
-  #keeperSprite { width:104px; height:104px; object-fit:contain; margin-bottom:-18px; z-index:2; transition:transform 0.18s ease; }
-  #shopCounter { max-width:92%; max-height:84px; width:auto; height:auto; object-fit:contain; z-index:3; filter:drop-shadow(0 8px 14px rgba(0,0,0,0.75)); }
+  .shop-scene { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:210px; margin:8px 0; }
+  #keeperSprite { max-width:160px; max-height:130px; width:auto; height:auto; object-fit:contain; margin-bottom:-14px; z-index:2; }
+  #shopCounter { max-width:92%; max-height:86px; width:auto; height:auto; object-fit:contain; z-index:3; filter:drop-shadow(0 8px 14px rgba(0,0,0,0.75)); }
   .empty-slots { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:rgba(12,16,26,0.85); padding:10px; border-radius:14px; border:1px solid rgba(255,255,255,0.14); }
   .empty-slot { height:62px; border-radius:10px; border:1px dashed rgba(255,255,255,0.24); background:rgba(255,255,255,0.03); display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,0.35); font-size:12px; }
+
   .modal { position:absolute; inset:0; z-index:35; display:none; align-items:center; justify-content:center; padding:14px; background:rgba(0,0,0,0.72); }
   .modal.open { display:flex; }
   .modal-card { width:100%; max-width:360px; background:#121724; border:1px solid rgba(255,255,255,0.16); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px; }
@@ -51,6 +60,7 @@
   .setting-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.08); font-size:13px; }
   select,input[type="range"] { accent-color:var(--accent); }
   select { background:#1c2436; color:var(--text); border:1px solid rgba(255,255,255,0.2); border-radius:8px; padding:5px 8px; }
+
   #touchControls { position:absolute; left:10px; right:10px; bottom:max(10px,env(safe-area-inset-bottom)); z-index:12; display:none; justify-content:space-between; align-items:flex-end; pointer-events:none; }
   #touchControls.active { display:flex; }
   .pad { display:flex; gap:8px; pointer-events:auto; }
@@ -59,10 +69,10 @@
 </style>
 </head>
 <body>
-<div id="portraitLock">
-  <div>
-    <h1>РУМЫНСКИЙ СВАГЕР</h1>
-    <p style="color:#f8fafc;font-size:17px;">Поверни телефон вертикально — без вертикального расположения в игру не пускает</p>
+<div id="orientationOverlay">
+  <div class="box">
+    <h2>Вертикальный режим</h2>
+    <p>Игра работает только в вертикальном режиме. Поверни телефон вертикально — игра на паузе до возврата в вертикальный режим.</p>
   </div>
 </div>
 <div id="stage">
@@ -97,8 +107,8 @@
       <button class="btn secondary" id="closeShop" style="padding:6px 12px;font-size:13px;">Назад</button>
     </div>
     <div class="shop-scene">
-      <img id="keeperSprite" src="sprites/keeper/frame_0.png" alt="Продавец" onerror="this.src='shop_keeper.png'" />
-      <img id="shopCounter" src="sprites/shop_table_clean.png" alt="Столик" onerror="this.src='shop_table.jpg'" />
+      <img id="keeperSprite" src="sprites/keeper/frame_0.png?v=clean3" alt="Продавец" onerror="this.src='shop_keeper.png'" />
+      <img id="shopCounter" src="sprites/shop_table_clean.png?v=clean3" alt="Столик" onerror="this.src='shop_table.jpg'" />
     </div>
     <div class="empty-slots">
       <div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div>
@@ -137,6 +147,7 @@
   }
 
   const stage = document.getElementById("stage"), canvas = document.getElementById("gameCanvas"), ctx = canvas.getContext("2d");
+  const overlay = document.getElementById("orientationOverlay");
   const isPortrait = () => window.innerHeight >= window.innerWidth;
   const loadImg = (src) => { const img = new Image(); img.src = src; return img; };
 
@@ -144,35 +155,56 @@
   const seagullWalk = [1,2,3,4].map(i => loadImg(`seagull/walk_${i}.png`));
   const seagullFly = [1,2,3].map(i => loadImg(`seagull/fly_${i}.png`));
   const heroFrames = [1,2,3,4,5,6].map(i => loadImg(`sprites/hero3d/frames/run_${i}.png`));
-  const keeperFrames = [0,1,2,3,4,5].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=clean2`));
+  const keeperFrames = [0,1,2,3,4,5].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=clean3`));
+  // Последовательность кадров продавца (можно менять порядок индексов под цифры/буквы на спрайте)
+  const keeperSequence = [0, 1, 2, 3, 4, 5];
 
   let shopMusic = null;
   try { shopMusic = new Audio("Sound/shop_music.mp3"); shopMusic.loop = true; } catch (e) {}
 
-  const state = { running:false, paused:false, shopOpen:false, controlMode:"auto", soundEnabled:true, volume:0.6, wave:1, lastTime:0, runAnimTime:0, worldTime:0, moving:false, attacks:[], seagulls:[], spawnTimer:0.7 };
+  const state = { running:false, paused:false, autoPausedByRot:false, shopOpen:false, controlMode:"auto", soundEnabled:true, volume:0.6, wave:1, lastTime:0, runAnimTime:0, worldTime:0, moving:false, attacks:[], seagulls:[], spawnTimer:0.7 };
   const player = { x:70, y:0, w:54, h:72, vx:0, vy:0, speed:230, jumpSpeed:540, hp:20, maxHp:20, level:1, exp:0, expToNext:50, dmg:10, attackCooldown:0, facing:1, onGround:false };
   const input = { left:false, right:false, up:false, attack:false };
 
   const getFloorY = () => Math.floor(stage.clientHeight * 0.82);
-  function resize() {
-    if (!isPortrait()) { state.running = false; }
-    const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!player.y) player.y = getFloorY() - player.h;
-  }
-  window.addEventListener("resize", resize); resize();
 
   function syncShopMusic() {
     if (!shopMusic) return;
     shopMusic.volume = state.soundEnabled ? state.volume : 0;
-    if (state.shopOpen && state.soundEnabled) shopMusic.play().catch(() => {});
+    if (state.shopOpen && state.soundEnabled && isPortrait()) shopMusic.play().catch(() => {});
     else { shopMusic.pause(); shopMusic.currentTime = 0; }
   }
+
   function updateTouch() {
     const el = document.getElementById("touchControls"), isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
     el.classList.toggle("active", isPortrait() && state.running && !state.paused && !state.shopOpen && (state.controlMode === "mobile" || (state.controlMode === "auto" && isTouch)));
   }
+
+  function handleOrientation() {
+    const portrait = isPortrait();
+    overlay.classList.toggle("active", !portrait);
+    if (!portrait) {
+      if (state.running && !state.paused) {
+        state.paused = true;
+        state.autoPausedByRot = true;
+      }
+      if (shopMusic) shopMusic.pause();
+    } else if (state.autoPausedByRot && state.running) {
+      state.paused = false;
+      state.autoPausedByRot = false;
+      syncShopMusic();
+    }
+    const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!player.y) player.y = getFloorY() - player.h;
+    updateTouch();
+  }
+
+  window.addEventListener("resize", handleOrientation);
+  window.addEventListener("orientationchange", () => setTimeout(handleOrientation, 60));
+  handleOrientation();
+
   function updateHud() {
     document.getElementById("hudStats").textContent = `Ур. ${player.level} | HP: ${Math.max(0, Math.ceil(player.hp))}/${player.maxHp} | EXP: ${player.exp}/${player.expToNext}`;
     document.getElementById("hpBar").style.width = `${Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100))}%`;
@@ -190,8 +222,8 @@
     spawnSeagull(); updateHud();
   }
   function startGame() {
-    if (!isPortrait()) return;
-    resetRun(); state.running = true; state.paused = false;
+    if (!isPortrait()) { handleOrientation(); return; }
+    resetRun(); state.running = true; state.paused = false; state.autoPausedByRot = false;
     document.getElementById("mainMenu").classList.add("hidden");
     document.getElementById("hud").classList.add("active");
     document.getElementById("pauseModal").classList.remove("open");
@@ -200,11 +232,12 @@
   function setPaused(val) {
     if (!state.running) return;
     state.paused = val;
-    document.getElementById("pauseModal").classList.toggle("open", val);
+    if (!val) state.autoPausedByRot = false;
+    document.getElementById("pauseModal").classList.toggle("open", val && isPortrait());
     updateTouch();
   }
   function backToMenu() {
-    state.running = false; state.paused = false;
+    state.running = false; state.paused = false; state.autoPausedByRot = false;
     document.getElementById("pauseModal").classList.remove("open");
     document.getElementById("hud").classList.remove("active");
     document.getElementById("touchControls").classList.remove("active");
@@ -227,17 +260,15 @@
   }
   const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-  // Плавная покадровая анимация продавца за столиком (только валидные кадры)
+  let seqStep = 0;
   setInterval(() => {
-    if (!state.shopOpen) return;
-    const validK = keeperFrames.filter(img => img.complete && img.naturalWidth > 8);
-    if (validK.length > 0) {
-      const el = document.getElementById("keeperSprite");
-      const idx = Math.floor(Date.now() / 260) % validK.length;
-      el.src = validK[idx].src;
-      el.style.transform = `translateY(${idx % 2 === 0 ? "0px" : "-2px"})`;
+    if (!state.shopOpen || !isPortrait()) return;
+    const valid = keeperSequence.map(idx => keeperFrames[idx]).filter(img => img && img.complete && img.naturalWidth > 4);
+    if (valid.length > 0) {
+      document.getElementById("keeperSprite").src = valid[seqStep % valid.length].src;
+      seqStep++;
     }
-  }, 260);
+  }, 240);
 
   document.getElementById("btnFullscreenToggle").addEventListener("click", async () => { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch (e) {} });
   document.getElementById("btnStart").addEventListener("click", startGame);
@@ -254,7 +285,7 @@
   document.getElementById("soundVolume").addEventListener("input", (e) => { state.volume = parseFloat(e.target.value); syncShopMusic(); });
 
   window.addEventListener("keydown", (e) => {
-    if (e.code === "Escape" && state.running && !state.shopOpen) setPaused(!state.paused);
+    if (e.code === "Escape" && state.running && !state.shopOpen && isPortrait()) setPaused(!state.paused);
     if (e.code === "KeyA" || e.code === "ArrowLeft") input.left = true;
     if (e.code === "KeyD" || e.code === "ArrowRight") input.right = true;
     if (e.code === "KeyW" || e.code === "ArrowUp" || e.code === "Space") { if (state.running && !state.paused) e.preventDefault(); input.up = true; }
@@ -266,7 +297,7 @@
     if (e.code === "KeyW" || e.code === "ArrowUp" || e.code === "Space") input.up = false;
     if (e.code === "KeyF" || e.code === "Enter") input.attack = false;
   });
-  canvas.addEventListener("pointerdown", (e) => { if (state.running && !state.paused && !state.shopOpen && state.controlMode !== "mobile" && e.pointerType === "mouse") triggerAttack(); });
+  canvas.addEventListener("pointerdown", (e) => { if (state.running && !state.paused && !state.shopOpen && isPortrait() && state.controlMode !== "mobile" && e.pointerType === "mouse") triggerAttack(); });
   function bindBtn(id, keyOrFn) {
     const el = document.getElementById(id); if (!el) return;
     if (typeof keyOrFn === "function") { el.addEventListener("pointerdown", (e) => { e.preventDefault(); keyOrFn(); }); return; }
@@ -278,7 +309,7 @@
   bindBtn("tLeft", "left"); bindBtn("tRight", "right"); bindBtn("tUp", "up"); bindBtn("tAttack", triggerAttack);
 
   function update(dt) {
-    if (!isPortrait()) { state.running = false; return; }
+    if (!isPortrait()) return;
     state.worldTime += dt;
     const w = stage.clientWidth, floorY = getFloorY(), moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     state.moving = moveX !== 0;
@@ -347,7 +378,7 @@
   function loop(ts) {
     if (!state.lastTime) state.lastTime = ts;
     const dt = Math.min(0.05, (ts - state.lastTime) / 1000); state.lastTime = ts;
-    if (state.running && !state.paused && !state.shopOpen) update(dt);
+    if (state.running && !state.paused && !state.shopOpen && isPortrait()) update(dt);
     render(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
