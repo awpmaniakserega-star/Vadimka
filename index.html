@@ -547,6 +547,24 @@ button, .ctrl-btn, .menu-btn { touch-action: manipulation !important; cursor: po
   }
 </style>
 
+
+<script id="rsSafeStartFallback">
+(function() {
+  if (typeof window.startFromMenu !== 'function') {
+    window.startFromMenu = function() {
+      const menu = document.getElementById('mainMenu');
+      if (menu) {
+        menu.style.display = 'none';
+        menu.classList.add('hidden');
+      }
+      if (typeof window.startGame === 'function') return window.startGame();
+      if (typeof window.initGame === 'function') return window.initGame();
+      if (typeof window.gameRunning !== 'undefined') window.gameRunning = true;
+    };
+  }
+})();
+</script>
+
 </head>
 <body>
 
@@ -1680,10 +1698,10 @@ function addFloatingText(x, y, text, color) {
 
 function updateHUD() {
   const prof = getActiveProfile();
-  try { document.getElementById('heartsDisplay').textContent = '❤️'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, player.maxHp - player.hp)); } catch (_err) {}
-  try { document.getElementById('ammoDisplay').textContent = player.ammo; } catch (_err) {}
-  try { document.getElementById('hudProfileName').textContent = `👤 ${prof.name}`; } catch (_err) {}
-  try { document.getElementById('brandsDisplay').textContent = } catch (_err) {}
+  if (typeof (document.getElementById('heartsDisplay').textContent) !== 'undefined' && (document.getElementById('heartsDisplay').textContent)) { document.getElementById('heartsDisplay').textContent = '❤️'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, player.maxHp - player.hp)); }
+  if (typeof (document.getElementById('ammoDisplay').textContent) !== 'undefined' && (document.getElementById('ammoDisplay').textContent)) { document.getElementById('ammoDisplay').textContent = player.ammo; }
+  if (typeof (document.getElementById('hudProfileName').textContent) !== 'undefined' && (document.getElementById('hudProfileName').textContent)) { document.getElementById('hudProfileName').textContent = `👤 ${prof.name}`; }
+  if (typeof (document.getElementById('brandsDisplay').textContent) !== 'undefined' && (document.getElementById('brandsDisplay').textContent)) { document.getElementById('brandsDisplay').textContent = }
     `🐊 Lacoste: ${player.stats.lacoste} | 👑 Versace: ${player.stats.versace} | 👜 Gucci: ${player.stats.gucci}`;
   const pct = Math.min(100, Math.round((player.x / princess.x) * 100));
   document.getElementById('progressBar').style.width = pct + '%';
