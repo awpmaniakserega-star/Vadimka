@@ -3092,85 +3092,72 @@ window.addEventListener('keydown', function(e) {
     window.seagullSprites = {};
     NAMES.forEach(n => {
         const im = new Image();
-        im.src = `sprites/seagull/${n}.png?v=3`;
+        im.src = `sprites/seagull/${n}.png?v=5`;
         window.seagullSprites[n] = im;
     });
 
     window.initSeagullsOnPlatforms = function(enemies, platforms, groundY) {
         if (!Array.isArray(enemies)) return;
-        const usedPlats = new Set();
-
         for (let i = enemies.length - 1; i >= 0; i--) {
-            const en = enemies[i];
-            if (!en.isFlying && en.type !== "enemy_pigeon") continue;
-
-            en.type = "enemy_pigeon";
-            en.isFlying = true;
-            en.w = 46;
-            en.h = 48;
-            en.maxHp = 2;
-            en.hp = 2;
-
-            // Ищем ТОЛЬКО реально существующий свободный парящий блок шириной >= 100px
-            let bestPlat = null;
-            let bestDist = Infinity;
-            if (Array.isArray(platforms)) {
-                platforms.forEach((pl, pIdx) => {
-                    if (pl && pl.w >= 100 && !usedPlats.has(pIdx)) {
-                        const d = Math.abs((pl.x + pl.w / 2) - en.x);
-                        if (d < bestDist) {
-                            bestDist = d;
-                            bestPlat = { pl, pIdx };
-                        }
-                    }
-                });
-            }
-
-            if (!bestPlat) {
-                // Если свободного парящего блока нет — удаляем лишнюю чайку, чтобы не ходила по воздуху
+            if (enemies[i].isFlying || enemies[i].type === "enemy_pigeon") {
                 enemies.splice(i, 1);
-                continue;
             }
-
-            usedPlats.add(bestPlat.pIdx);
-            const pl = bestPlat.pl;
-            en.homePlat = pl;
-
-            // Жёсткие границы внутри парящего блока (лапки всегда стоят строго на блоке!)
-            const pad = 10;
-            en.minX = pl.x + pad;
-            en.maxX = Math.max(pl.x + pad + 4, pl.x + pl.w - en.w - pad);
-            en.x = en.minX + (i % 2) * ((en.maxX - en.minX) * 0.5);
-            en.baseY = pl.y - en.h;
-            en.y = en.baseY;
-
-            // Убираем сумку с этого блока на дорогу, чтобы не мешала
-            if (typeof items !== "undefined" && Array.isArray(items)) {
-                items.forEach(it => {
-                    if (it.x >= pl.x - 20 && it.x <= pl.x + pl.w + 20 && Math.abs(it.y - (pl.y - 42)) < 40) {
-                        it.y = groundY - 42;
-                    }
-                });
-            }
-
-            en.vx = (i % 2 === 0 ? 1 : -1) * 1.15;
-            en.faceDir = en.vx >= 0 ? 1 : -1;
-            en.birdState = "walk";
-            en.stateTimer = 180 + (i * 30) % 90;
-            en.animTick = i * 7;
         }
+        if (!Array.isArray(platforms)) return;
+
+        let birdCount = 0;
+        platforms.forEach((pl, pIdx) => {
+            // Редкий спавн чаек: только на каждом 3-м мосту (pIdx % 3 === 1)
+            if (pl && pl.w >= 140 && pIdx % 3 === 1) {
+                const w = 46;
+                const h = 48;
+                const pad = 16;
+                const minX = pl.x + pad;
+                const maxX = Math.max(pl.x + pad + 10, pl.x + pl.w - w - pad);
+                const startX = (minX + maxX) / 2;
+                const baseY = pl.y - h;
+
+                enemies.push({
+                    type: "enemy_pigeon",
+                    isFlying: true,
+                    homePlat: pl,
+                    baseY: baseY,
+                    x: startX,
+                    y: baseY,
+                    minX: minX,
+                    maxX: maxX,
+                    w: w,
+                    h: h,
+                    vx: (birdCount % 2 === 0 ? 1 : -1) * 1.1,
+                    faceDir: (birdCount % 2 === 0 ? 1 : -1),
+                    hp: 2,
+                    maxHp: 2,
+                    seenTimer: 0,
+                    attackCooldown: 0,
+                    mouthOpenTimer: 0,
+                    runPhase: birdCount * 1.4,
+                    hitFlashTimer: 0,
+                    shieldActive: false,
+                    shieldPlayed: false,
+                    dead: false,
+                    birdState: "walk",
+                    stateTimer: 170 + (birdCount * 35) % 80,
+                    animTick: birdCount * 9
+                });
+                birdCount++;
+            }
+        });
     };
 
     window.updateSeagullBehavior = function(en, player, soundWaves) {
         if (!en || en.dead) return;
         en.animTick = (en.animTick || 0) + 1;
 
-        // Всегда синхронизируем границы с её парящим блоком
         if (en.homePlat) {
             const pl = en.homePlat;
-            const pad = 10;
+            const pad = 16;
             en.minX = pl.x + pad;
-            en.maxX = Math.max(pl.x + pad + 4, pl.x + pl.w - en.w - pad);
+            en.maxX = Math.max(pl.x + pad + 10, pl.x + pl.w - en.w - pad);
             en.baseY = pl.y - en.h;
         }
 
@@ -3179,16 +3166,15 @@ window.addEventListener('keydown', function(e) {
         const dx = (player.x + player.w / 2) - (en.x + en.w / 2);
         const eyeDiffY = Math.abs(playerEyeY - birdEyeY);
 
-        // Взлетает и атакует ТОЛЬКО если персонаж в радиусе обзора И ровно на уровне её глаз (±22 px)
-        const onEyeLevel = Math.abs(dx) < 400 && eyeDiffY <= 22;
+        // Взлетает и атакует ТОЛЬКО когда персонаж ровно на уровне её глаз (±22 px)
+        const onEyeLevel = Math.abs(dx) < 420 && eyeDiffY <= 22;
 
         if (onEyeLevel) {
             en.birdState = "aggro";
             en.faceDir = dx < 0 ? -1 : 1;
 
-            // Взлетает строго над своим блоком
-            const hoverTargetY = en.baseY - 22 + Math.sin(en.animTick * 0.13) * 3.5;
-            en.y += (hoverTargetY - en.y) * 0.15;
+            const hoverTargetY = en.baseY - 22 + Math.sin(en.animTick * 0.13) * 3;
+            en.y += (hoverTargetY - en.y) * 0.16;
 
             if (en.attackCooldown > 0) {
                 en.attackCooldown--;
@@ -3204,7 +3190,7 @@ window.addEventListener('keydown', function(e) {
                     y: sy,
                     r: 12,
                     vx: en.faceDir * 3.2,
-                    vy: 0, // Строго по прямой горизонтали
+                    vy: 0,
                     grav: 0,
                     isGoldSpit: true,
                     spin: 0,
@@ -3212,27 +3198,25 @@ window.addEventListener('keydown', function(e) {
                 });
             }
         } else {
-            // Плавно садится обратно на свой парящий блок
             if (en.y < en.baseY) {
-                en.y = Math.min(en.baseY, en.y + 2.4);
+                en.y = Math.min(en.baseY, en.y + 2.5);
             } else {
                 en.y = en.baseY;
             }
 
             if (en.birdState === "aggro") {
                 en.birdState = "walk";
-                en.stateTimer = 180;
+                en.stateTimer = 170;
             }
 
             if (en.birdState === "peck") {
                 en.stateTimer--;
                 if (en.stateTimer <= 0) {
                     en.birdState = "walk";
-                    en.stateTimer = 210 + Math.floor(Math.random() * 90);
+                    en.stateTimer = 200 + Math.floor(Math.random() * 80);
                 }
             } else {
-                // Ходит строго от левого края своего блока до правого края своего блока
-                const spd = 1.15;
+                const spd = 1.1;
                 if (!en.vx) en.vx = spd;
                 en.x += en.vx;
                 if (en.x <= en.minX) {
@@ -3277,9 +3261,9 @@ window.addEventListener('keydown', function(e) {
         ctx.translate(ex + en.w / 2, en.y + en.h);
         if (dir < 0) ctx.scale(-1, 1);
 
-        const drawSize = 60;
+        const drawSize = 58;
         const recoil = en.hitFlashTimer > 0 ? Math.sin(en.hitFlashTimer * 1.8) * 3 : 0;
-        ctx.drawImage(img, -drawSize / 2 + recoil, -drawSize + 2, drawSize, drawSize);
+        ctx.drawImage(img, -drawSize / 2 + recoil, -drawSize, drawSize, drawSize);
         ctx.restore();
 
         ctx.fillStyle = "rgba(0,0,0,0.6)";
