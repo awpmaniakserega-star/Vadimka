@@ -6,31 +6,16 @@
 <title>Румынский Свагер</title>
 <style>
   :root { --bg:#090b10; --panel:rgba(16,20,30,0.88); --accent:#ffcc00; --accent-2:#38bdf8; --text:#f8fafc; --danger:#ef4444; }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; touch-action:none; }
   html,body { margin:0; padding:0; width:100%; height:100dvh; overflow:hidden; background:var(--bg); color:var(--text); font-family:system-ui,sans-serif; }
   #stage { position:relative; width:100%; height:100dvh; overflow:hidden; background:#121726; }
-  #levelBgLayer {
-    position:absolute; top:0; left:0; height:100%; width:auto; min-width:100%;
-    object-fit:cover; z-index:1; pointer-events:none; display:none;
-    will-change:transform;
-  }
-  #gameCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:2; background:transparent; }
-
-
-  /* Заглушка вертикального режима: появляется сразу при горизонтальном положении и ставит игру на паузу */
-  #orientationOverlay {
-    position:fixed; inset:0; z-index:999; display:none;
-    align-items:center; justify-content:center; text-align:center; padding:24px;
-    background:rgba(9,11,16,0.96); color:var(--accent);
-  }
+  #gameCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:2; }
+  #orientationOverlay { position:fixed; inset:0; z-index:999; display:none; align-items:center; justify-content:center; text-align:center; padding:24px; background:rgba(9,11,16,0.96); color:var(--accent); }
   #orientationOverlay.active { display:flex; }
   #orientationOverlay .box { max-width:380px; background:#131826; border:1px solid rgba(255,204,0,0.35); border-radius:16px; padding:22px; }
   #orientationOverlay h2 { margin:0 0 10px; font-size:21px; color:var(--accent); }
   #orientationOverlay p { margin:0; font-size:15px; color:var(--text); line-height:1.45; }
-
-  /* Статичное главное меню на menu_bg.jpg */
   #mainMenu { position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:12px; background:url("menu_bg.jpg") center center / contain no-repeat, #090b10; }
-  
   #mainMenu.hidden { display:none; }
   .menu-title { font-size:clamp(28px,7.5vw,44px); font-weight:900; text-align:center; color:var(--accent); text-shadow:0 4px 16px rgba(0,0,0,0.92); line-height:1.1; }
   .start-row { display:flex; align-items:center; gap:10px; }
@@ -39,7 +24,6 @@
   .icon-btn { width:46px; height:46px; border-radius:12px; border:1px solid rgba(255,255,255,0.2); background:rgba(18,24,36,0.9); color:var(--text); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
   .icon-btn img { width:24px; height:24px; object-fit:contain; }
   .menu-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
-
   #hud { position:absolute; top:max(8px,env(safe-area-inset-top)); left:8px; right:8px; z-index:10; display:none; justify-content:space-between; align-items:flex-start; gap:8px; pointer-events:none; }
   #hud.active { display:flex; }
   .hud-box { background:var(--panel); border:1px solid rgba(255,255,255,0.14); border-radius:12px; padding:7px 10px; font-size:12px; pointer-events:auto; }
@@ -47,38 +31,16 @@
   .bar > i { display:block; height:100%; }
   .hp-fill { background:var(--danger); }
   .exp-fill { background:var(--accent-2); }
-
-  /* Магазин */
   #shopScreen { position:absolute; inset:0; z-index:30; display:none; flex-direction:column; justify-content:space-between; padding:12px; background:linear-gradient(rgba(8,10,16,0.28),rgba(8,10,16,0.45)),url("shop_bg.jpg") center/cover no-repeat; }
   #shopScreen.open { display:flex; }
   .shop-top { display:flex; justify-content:space-between; align-items:center; background:rgba(12,16,26,0.82); padding:8px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); }
   .shop-top h2 { margin:0; font-size:18px; color:var(--accent); }
-  .shop-scene {
-      position:relative; flex:1; width:100%; display:flex; flex-direction:column;
-      align-items:center; justify-content:center; min-height:140px; margin:4px 0;
-      overflow:hidden;
-    }
-  .keeper-frame-box {
-      position:relative; width:116px; height:104px; overflow:hidden;
-      display:flex; align-items:center; justify-content:center;
-      margin-bottom:-20px; z-index:2; border-radius:10px;
-    }
-  #keeperSprite {
-      width:100%; height:100%; object-fit:contain;
-      transform:scale(1.06); transform-origin:center center;
-      transition:opacity 0.22s ease-in-out, transform 0.3s ease-in-out;
-      pointer-events:none;
-    }
-  #shopCounter {
-      position:relative; left:auto; top:auto;
-      max-width:min(280px, 55vw); max-height:76px; width:auto; height:auto;
-      object-fit:contain; z-index:3; margin:0 auto;
-      filter:drop-shadow(0 6px 12px rgba(0,0,0,0.75));
-      pointer-events:none;
-    }
+  .shop-scene { position:relative; flex:1; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:140px; margin:4px 0; overflow:hidden; }
+  .keeper-frame-box { position:relative; width:116px; height:104px; overflow:hidden; display:flex; align-items:center; justify-content:center; margin-bottom:-20px; z-index:2; border-radius:10px; }
+  #keeperSprite { width:100%; height:100%; object-fit:contain; transform:scale(1.06); transition:opacity 0.22s ease-in-out, transform 0.3s ease-in-out; pointer-events:none; }
+  #shopCounter { position:relative; max-width:min(280px, 55vw); max-height:76px; width:auto; height:auto; object-fit:contain; z-index:3; margin:0 auto; filter:drop-shadow(0 6px 12px rgba(0,0,0,0.75)); pointer-events:none; }
   .empty-slots { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:rgba(12,16,26,0.85); padding:10px; border-radius:14px; border:1px solid rgba(255,255,255,0.14); }
   .empty-slot { height:62px; border-radius:10px; border:1px dashed rgba(255,255,255,0.24); background:rgba(255,255,255,0.03); display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,0.35); font-size:12px; }
-
   .level-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
   .level-btn { border:1px solid rgba(255,255,255,0.18); border-radius:10px; padding:10px 6px; font-size:13px; font-weight:800; background:rgba(25,33,52,0.92); color:var(--text); cursor:pointer; }
   .level-btn.unlocked { border-color:var(--accent); color:var(--accent); }
@@ -91,288 +53,111 @@
   .setting-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.08); font-size:13px; }
   select,input[type="range"] { accent-color:var(--accent); }
   select { background:#1c2436; color:var(--text); border:1px solid rgba(255,255,255,0.2); border-radius:8px; padding:5px 8px; }
-
-  #touchControls { position:absolute; left:10px; right:10px; bottom:max(10px,env(safe-area-inset-bottom)); z-index:12; display:none; justify-content:space-between; align-items:flex-end; pointer-events:none; }
+  #touchControls { position:absolute; left:14px; right:14px; bottom:max(12px,env(safe-area-inset-bottom)); z-index:12; display:none; justify-content:space-between; align-items:flex-end; pointer-events:none; }
   #touchControls.active { display:flex; }
-  .pad { display:flex; gap:8px; pointer-events:auto; }
-  .tbtn { width:54px; height:54px; border-radius:14px; border:1px solid rgba(255,255,255,0.22); background:rgba(18,24,36,0.8); color:var(--text); font-size:18px; font-weight:800; display:flex; align-items:center; justify-content:center; }
-  .tbtn.atk { background:rgba(239,68,68,0.88); width:64px; height:64px; border-radius:50%; }
+  .dpad { display:grid; grid-template-columns:repeat(3,48px); grid-template-rows:repeat(3,48px); gap:4px; pointer-events:auto; }
+  .dpad.hidden { display:none; }
+  .tbtn { width:48px; height:48px; border-radius:12px; border:1px solid rgba(255,255,255,0.25); background:rgba(18,24,36,0.78); color:var(--text); font-size:18px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .tbtn:active { background:rgba(255,204,0,0.35); }
+  .dpad-empty { visibility:hidden; }
+  #joystickZone { position:relative; width:128px; height:128px; border-radius:50%; background:rgba(18,24,36,0.55); border:2px solid rgba(255,255,255,0.24); pointer-events:auto; display:none; align-items:center; justify-content:center; }
+  #joystickZone.active { display:flex; }
+  #joystickKnob { width:54px; height:54px; border-radius:50%; background:rgba(255,204,0,0.85); border:2px solid #fff; box-shadow:0 4px 12px rgba(0,0,0,0.5); transform:translate(0px,0px); pointer-events:none; }
+  .right-pad { display:flex; gap:10px; align-items:flex-end; pointer-events:auto; }
+  .tbtn.jump { width:58px; height:58px; border-radius:50%; background:rgba(56,189,248,0.84); font-size:12px; }
+  .tbtn.atk { width:66px; height:66px; border-radius:50%; background:rgba(239,68,68,0.88); font-size:15px; }
 </style>
 </head>
 <body>
-<div id="orientationOverlay">
-  <div class="box">
-    <h2>Горизонтальный режим</h2>
-    <p>Игра работает только в горизонтальном режиме. Поверни телефон горизонтально — игра на паузе до возврата в горизонтальный режим.</p>
-  </div>
-</div>
+<div id="orientationOverlay"><div class="box"><h2>Горизонтальный режим</h2><p>Игра работает только в горизонтальном режиме. Поверни телефон горизонтально — игра на паузе до возврата в горизонтальный режим.</p></div></div>
 <div id="stage">
-  <img id="levelBgLayer" src="sprites/Castle_location.gif" alt="" />
   <canvas id="gameCanvas"></canvas>
   <div id="hud">
-    <div class="hud-box">
-      <div id="hudStats">Ур. 1 | HP: 20/20 | EXP: 0/50</div>
-      <div class="bar"><i id="hpBar" class="hp-fill" style="width:100%"></i></div>
-      <div class="bar"><i id="expBar" class="exp-fill" style="width:0%"></i></div>
-    </div>
-    <div class="hud-box" style="display:flex;gap:6px;align-items:center;">
-      <span id="hudWave">Волна 1</span>
-      <button class="btn secondary" id="btnPause" style="padding:7px 10px;font-size:12px;">Меню</button>
-    </div>
+    <div class="hud-box"><div id="hudStats">Ур. 1 | HP: 20/20 | EXP: 0/50</div><div class="bar"><i id="hpBar" class="hp-fill" style="width:100%"></i></div><div class="bar"><i id="expBar" class="exp-fill" style="width:0%"></i></div></div>
+    <div class="hud-box" style="display:flex;gap:6px;align-items:center;"><span id="hudWave">Ур. 1</span><button class="btn secondary" id="btnPause" style="padding:7px 10px;font-size:12px;">Меню</button></div>
   </div>
   <div id="mainMenu">
     <div class="menu-title">РУМЫНСКИЙ<br/>СВАГЕР</div>
-    <div class="start-row">
-      <button class="btn" id="btnStart">ИГРАТЬ</button>
-      <button class="icon-btn" id="btnFullscreenToggle" title="Полный экран">
-        <img src="sprites/fullscreen_icon.png" alt="FS" onerror="this.outerHTML='⛶'" />
-      </button>
-    </div>
-    <div class="menu-actions">
-      <button class="btn secondary" id="btnOpenShop">Магазин</button>
-      <button class="btn secondary" id="btnOpenSettings">Настройки</button>
-    </div>
+    <div class="start-row"><button class="btn" id="btnStart">ИГРАТЬ</button><button class="icon-btn" id="btnFullscreenToggle" title="Полный экран"><img src="sprites/fullscreen_icon.png" alt="FS" onerror="this.outerHTML='⛶'" /></button></div>
+    <div class="menu-actions"><button class="btn secondary" id="btnOpenShop">Магазин</button><button class="btn secondary" id="btnOpenSettings">Настройки</button></div>
   </div>
   <div id="shopScreen">
-    <div class="shop-top">
-      <h2>Магазин</h2>
-      <button class="btn secondary" id="closeShop" style="padding:6px 12px;font-size:13px;">Назад</button>
-    </div>
-    <div class="shop-scene">
-      <div class="keeper-frame-box">
-        <img id="keeperSprite" src="sprites/keeper/frame_0.png?v=clean_island1" alt="Продавец" onerror="this.src='shop_keeper.png'" />
-      </div>
-      <img id="shopCounter" src="sprites/shop_table_clean.png?v=clean4" alt="Столик" onerror="this.src='shop_table.jpg'" />
-    </div>
-    <div class="empty-slots">
-      <div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div>
-      <div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div>
-    </div>
+    <div class="shop-top"><h2>Магазин</h2><button class="btn secondary" id="closeShop" style="padding:6px 12px;font-size:13px;">Назад</button></div>
+    <div class="shop-scene"><div class="keeper-frame-box"><img id="keeperSprite" src="sprites/keeper/frame_0.png?v=clean_island1" alt="Продавец" onerror="this.src='shop_keeper.png'" /></div><img id="shopCounter" src="sprites/shop_table_clean.png?v=clean4" alt="Столик" onerror="this.src='shop_table.jpg'" /></div>
+    <div class="empty-slots"><div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div><div class="empty-slot">Пусто</div></div>
   </div>
-  <div class="modal" id="levelModal">
-    <div class="modal-card">
-      <div class="modal-head"><h2>Выбор уровня</h2><button class="btn secondary" id="closeLevels" style="padding:5px 10px;">✕</button></div>
-      <div class="level-grid" id="levelGrid"></div>
-    </div>
-  </div>
-  <div class="modal" id="settingsModal">
-    <div class="modal-card">
-      <div class="modal-head"><h2>Настройки</h2><button class="btn secondary" id="closeSettings" style="padding:5px 10px;">✕</button></div>
-      <div class="setting-row"><span>Управление</span><select id="controlModeSelect"><option value="auto">Авто</option><option value="pc">ПК</option><option value="mobile">Мобильное</option></select></div>
-      <div class="setting-row"><span>Звук</span><input type="checkbox" id="soundEnabled" checked /></div>
-      <div class="setting-row" style="border-bottom:0;"><span>Громкость</span><input type="range" id="soundVolume" min="0" max="1" step="0.05" value="0.6" /></div>
-    </div>
-  </div>
-  <div class="modal" id="pauseModal">
-    <div class="modal-card">
-      <div class="modal-head"><h2>Меню / Пауза</h2></div>
-      <button class="btn" id="btnResume">Продолжить</button>
-      <button class="btn secondary" id="btnPauseShop">Магазин</button>
-      <button class="btn secondary" id="btnToMenu">В главное меню</button>
-    </div>
-  </div>
+  <div class="modal" id="levelModal"><div class="modal-card"><div class="modal-head"><h2>Выбор уровня</h2><button class="btn secondary" id="closeLevels" style="padding:5px 10px;">✕</button></div><div class="level-grid" id="levelGrid"></div></div></div>
+  <div class="modal" id="settingsModal"><div class="modal-card">
+    <div class="modal-head"><h2>Настройки</h2><button class="btn secondary" id="closeSettings" style="padding:5px 10px;">✕</button></div>
+    <div class="setting-row"><span>Управление</span><select id="controlModeSelect"><option value="auto">Авто</option><option value="pc">ПК</option><option value="mobile">Мобильное</option></select></div>
+    <div class="setting-row"><span>Ходьба (телефон)</span><select id="mobileWalkStyle"><option value="arrows">Стрелки</option><option value="joystick">Джойстик</option></select></div>
+    <div class="setting-row"><span>Звук</span><input type="checkbox" id="soundEnabled" checked /></div>
+    <div class="setting-row" style="border-bottom:0;"><span>Громкость</span><input type="range" id="soundVolume" min="0" max="1" step="0.05" value="0.6" /></div>
+  </div></div>
+  <div class="modal" id="pauseModal"><div class="modal-card"><div class="modal-head"><h2>Меню / Пауза</h2></div><button class="btn" id="btnResume">Продолжить</button><button class="btn secondary" id="btnPauseShop">Магазин</button><button class="btn secondary" id="btnToMenu">В главное меню</button></div></div>
   <div id="touchControls">
-    <div class="pad"><button class="tbtn" id="tLeft">◀</button><button class="tbtn" id="tRight">▶</button><button class="tbtn" id="tUp">▲</button></div>
-    <div class="pad"><button class="tbtn atk" id="tAttack">АТК</button></div>
+    <div class="dpad" id="dpadBox">
+      <div class="dpad-empty"></div><button class="tbtn" id="tUp">▲</button><div class="dpad-empty"></div>
+      <button class="tbtn" id="tLeft">◀</button><div class="dpad-empty"></div><button class="tbtn" id="tRight">▶</button>
+      <div class="dpad-empty"></div><button class="tbtn" id="tDown">▼</button><div class="dpad-empty"></div>
+    </div>
+    <div id="joystickZone"><div id="joystickKnob"></div></div>
+    <div class="right-pad"><button class="tbtn jump" id="tJump">ПРЫЖ</button><button class="tbtn atk" id="tAttack">АТК</button></div>
   </div>
 </div>
 <script>
 (() => {
   const isDev = new URLSearchParams(window.location.search).get("dev") === "1";
-  if (!isDev) {
-    window.addEventListener("DOMContentLoaded", () => {
-      document.body.innerHTML = "<div style='display:flex;align-items:center;justify-content:center;width:100%;height:100dvh;background:#090b10;color:#ffcc00;font-family:system-ui,sans-serif;text-align:center;padding:20px;'><div><h1>РУМЫНСКИЙ СВАГЕР</h1><p style='color:#f8fafc;font-size:18px;'>Идут обновления игры</p></div></div>";
-    });
-    return;
-  }
-
+  if (!isDev) { window.addEventListener("DOMContentLoaded", () => { document.body.innerHTML = "<div style='display:flex;align-items:center;justify-content:center;width:100%;height:100dvh;background:#090b10;color:#ffcc00;font-family:system-ui,sans-serif;text-align:center;padding:20px;'><div><h1>РУМЫНСКИЙ СВАГЕР</h1><p style='color:#f8fafc;font-size:18px;'>Идут обновления игры</p></div></div>"; }); return; }
   const stage = document.getElementById("stage"), canvas = document.getElementById("gameCanvas"), ctx = canvas.getContext("2d");
   const overlay = document.getElementById("orientationOverlay");
   const isLandscape = () => window.innerWidth > window.innerHeight;
   const loadImg = (src) => { const img = new Image(); img.src = src; return img; };
-
-  const bgCandidates = Array.from(new Set([
-    "sprites/Castle_location.gif",
-    "Castle_location.gif",
-    "castle_location.gif",
-    "sprites/Castle_location.gif",
-    "sprites/castle_location.gif"
-  ]));
-  let bgCandIdx = 0;
-  const levelBgImg = new Image();
-  function tryNextBg() {
-    if (bgCandIdx >= bgCandidates.length) return;
-    levelBgImg.src = bgCandidates[bgCandIdx++];
-  }
-  const levelBgLayer = document.getElementById("levelBgLayer");
-  levelBgImg.onload = () => {
-    if (levelBgLayer) levelBgLayer.src = levelBgImg.src;
-  };
-  levelBgImg.onerror = tryNextBg;
-  tryNextBg();
-
-  const jumpFrames = Array.from({ length: 4 }, (_, idx) => loadImg(`sprites/hero3d/frames/jump_${idx + 1}.png`));
-
-  const HERO_STRAIGHT_IDX = 1; // run_2.png — положение «прямо»
-    const floorStartImg = loadImg("sprites/floor_cover_1_start.png?v=1");
-  const floorTileImg = loadImg("sprites/floor_cover_1_tile.png?v=1");
-  const heroFrames = Array.from({ length: 6 }, (_, idx) => loadImg(`sprites/hero3d/frames/run_${idx + 1}.png`));
-
+  const BG_FRAME_COUNT = 30, BG_FPS = 5;
+  const castleBgFrames = Array.from({ length: BG_FRAME_COUNT }, (_, i) => loadImg(`sprites/castle_bg/f_${i}.jpg?v=1`));
+  const fallbackBg = loadImg("Castle_location.gif");
+  const floorStartImg = loadImg("sprites/floor_cover_1_start.png?v=2");
+  const floorSeamlessImg = loadImg("sprites/floor_cover_1_seamless.png?v=2");
+  const HERO_STRAIGHT_IDX = 1;
+  const heroFrames = Array.from({ length: 6 }, (_, i) => loadImg(`sprites/hero3d/frames/run_${i + 1}.png`));
+  const jumpFrames = Array.from({ length: 4 }, (_, i) => loadImg(`sprites/hero3d/frames/jump_${i + 1}.png`));
   const keeperFrames = [0,1,2,3].map(i => loadImg(`sprites/keeper/frame_${i}.png?v=clean_island1`));
-  // Последовательность кадров продавца (можно менять порядок индексов под цифры/буквы на спрайте)
   const keeperSequence = [0, 1, 2, 3];
-
-  let shopMusic = null;
-  try { shopMusic = new Audio("Sound/shop_music.mp3"); shopMusic.loop = true; } catch (e) {}
-
-  const state = { running:false, paused:false, autoPausedByRot:false, shopOpen:false, controlMode:"auto", soundEnabled:true, volume:0.6, wave:1, currentLevel:1, unlockedLevels:1, cameraX:0, levelWidth:1800, lastTime:0, runAnimTime:0, worldTime:0, moving:false, attacks:[] };
-  const player = { x:70, y:0, carpetY:0, jumpZ:0, vz:0, w:54, h:72, vx:0, vy:0, speed:230, vSpeed:135, jumpSpeed:480, hp:20, maxHp:20, level:1, exp:0, expToNext:50, dmg:10, attackCooldown:0, facing:1, onGround:true };
-  const input = { left:false, right:false, up:false, down:false, jump:false, attack:false };
-
-  const CAMERA_ZOOM = 2.32; // Приближение камеры к персонажу (1.0 = далеко, 1.45 = ближе)
-  const getFloorY = () => Math.floor(stage.clientHeight * 0.82);
-
-  function syncShopMusic() {
-    if (!shopMusic) return;
-    shopMusic.volume = state.soundEnabled ? state.volume : 0;
-    if (state.shopOpen && state.soundEnabled && isLandscape()) shopMusic.play().catch(() => {});
-    else { shopMusic.pause(); shopMusic.currentTime = 0; }
-  }
-
-  function updateTouch() {
-    const el = document.getElementById("touchControls"), isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
-    el.classList.toggle("active", isLandscape() && state.running && !state.paused && !state.shopOpen && (state.controlMode === "mobile" || (state.controlMode === "auto" && isTouch)));
-  }
-
+  let shopMusic = null; try { shopMusic = new Audio("Sound/shop_music.mp3"); shopMusic.loop = true; } catch (e) {}
+  const savedWalkStyle = localStorage.getItem("rs_walk_style") || "arrows";
+  document.getElementById("mobileWalkStyle").value = savedWalkStyle;
+  const state = { running:false, paused:false, autoPausedByRot:false, shopOpen:false, controlMode:"auto", mobileWalkStyle:savedWalkStyle, soundEnabled:true, volume:0.6, currentLevel:1, unlockedLevels:1, cameraX:0, levelWidth:2600, lastTime:0, runAnimTime:0, worldTime:0, moving:false, attacks:[] };
+  const player = { x:110, carpetY:0, jumpZ:0, vz:0, w:76, h:102, speed:250, vSpeed:145, jumpSpeed:520, hp:20, maxHp:20, level:1, exp:0, expToNext:50, dmg:10, attackCooldown:0, facing:1, onGround:true };
+  const input = { left:false, right:false, up:false, down:false, jump:false, attack:false, joyX:0, joyY:0 };
+  const getLayout = () => { const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight), horizonY = Math.floor(h * 0.54), floorH = h - horizonY; return { w, h, horizonY, floorH, carpetTop: horizonY + floorH * 0.24, carpetBottom: horizonY + floorH * 0.78 }; };
+  function syncShopMusic() { if (!shopMusic) return; shopMusic.volume = state.soundEnabled ? state.volume : 0; if (state.shopOpen && state.soundEnabled && isLandscape()) shopMusic.play().catch(() => {}); else { shopMusic.pause(); shopMusic.currentTime = 0; } }
+  function updateTouch() { const el = document.getElementById("touchControls"), isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0; el.classList.toggle("active", isLandscape() && state.running && !state.paused && !state.shopOpen && (state.controlMode === "mobile" || (state.controlMode === "auto" && isTouch))); const useJoy = state.mobileWalkStyle === "joystick"; document.getElementById("dpadBox").classList.toggle("hidden", useJoy); document.getElementById("joystickZone").classList.toggle("active", useJoy); }
   function handleOrientation() {
-    const portrait = isLandscape();
-    overlay.classList.toggle("active", !portrait);
-    if (!portrait) {
-      if (state.running && !state.paused) {
-        state.paused = true;
-        state.autoPausedByRot = true;
-      }
-      if (shopMusic) shopMusic.pause();
-    } else if (state.autoPausedByRot && state.running) {
-      state.paused = false;
-      state.autoPausedByRot = false;
-      syncShopMusic();
-    }
+    const landscape = isLandscape(); overlay.classList.toggle("active", !landscape);
+    if (!landscape) { if (state.running && !state.paused) { state.paused = true; state.autoPausedByRot = true; } if (shopMusic) shopMusic.pause(); }
+    else if (state.autoPausedByRot && state.running) { state.paused = false; state.autoPausedByRot = false; syncShopMusic(); }
     const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!player.y) player.y = getFloorY() - player.h;
-    updateTouch();
+    canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const lay = getLayout(); if (!player.carpetY) player.carpetY = (lay.carpetTop + lay.carpetBottom) * 0.5;
+    player.carpetY = Math.max(lay.carpetTop, Math.min(lay.carpetBottom, player.carpetY)); updateTouch();
   }
-
-  window.addEventListener("resize", handleOrientation);
-  window.addEventListener("orientationchange", () => setTimeout(handleOrientation, 60));
-  handleOrientation();
-
-  function updateHud() {
-    document.getElementById("hudStats").textContent = `Ур. ${player.level} | HP: ${Math.max(0, Math.ceil(player.hp))}/${player.maxHp} | EXP: ${player.exp}/${player.expToNext}`;
-    document.getElementById("hpBar").style.width = `${Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100))}%`;
-    document.getElementById("expBar").style.width = `${Math.max(0, Math.min(100, (player.exp / player.expToNext) * 100))}%`;
-    document.getElementById("hudWave").textContent = `Волна ${state.wave}`;
-  }
-  function renderLevelGrid() {
-    const grid = document.getElementById("levelGrid");
-    if (!grid) return;
-    grid.innerHTML = "";
-    for (let lvl = 1; lvl <= 10; lvl++) {
-      const unlocked = lvl <= state.unlockedLevels;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "level-btn " + (unlocked ? "unlocked" : "locked");
-      btn.textContent = unlocked ? String(lvl) : `🔒 ${lvl}`;
-      btn.disabled = !unlocked;
-      btn.addEventListener("click", () => {
-        if (!unlocked) return;
-        startLevel(lvl);
-      });
-      grid.appendChild(btn);
-    }
-  }
-  function openLevelSelect() {
-    if (!isLandscape()) { handleOrientation(); return; }
-    renderLevelGrid();
-    document.getElementById("levelModal").classList.add("open");
-  }
-  function closeLevelSelect() {
-    document.getElementById("levelModal").classList.remove("open");
-  }
-  function resetRun(lvl = 1) {
-    player.level = 1; player.maxHp = 20; player.hp = 20; player.exp = 0; player.expToNext = 50; player.dmg = 10;
-    player.x = 90; player.y = getFloorY() - player.h; player.vx = 0; player.vy = 0; player.attackCooldown = 0;
-    state.currentLevel = lvl; state.wave = lvl; state.cameraX = 0; state.levelWidth = Math.max(stage.clientWidth * 2, 1600);
-    state.moving = false; state.runAnimTime = HERO_STRAIGHT_IDX / 9; state.attacks = []; updateHud();
-  }
-  function startLevel(lvl = 1) {
-    if (!isLandscape()) { handleOrientation(); return; }
-    closeLevelSelect();
-    resetRun(lvl);
-    state.running = true; state.paused = false; state.autoPausedByRot = false;
-    if (levelBgLayer) {
-      levelBgLayer.src = "sprites/Castle_location.gif?t=" + Date.now();
-    }
-    document.getElementById("mainMenu").classList.add("hidden");
-    document.getElementById("hud").classList.add("active");
-    document.getElementById("pauseModal").classList.remove("open");
-    updateTouch();
-  }
-  function setPaused(val) {
-    if (!state.running) return;
-    state.paused = val;
-    if (!val) state.autoPausedByRot = false;
-    document.getElementById("pauseModal").classList.toggle("open", val && isLandscape());
-    updateTouch();
-  }
-  function backToMenu() {
-    state.running = false; state.paused = false; state.autoPausedByRot = false;
-    document.getElementById("pauseModal").classList.remove("open");
-    document.getElementById("hud").classList.remove("active");
-    document.getElementById("touchControls").classList.remove("active");
-    document.getElementById("mainMenu").classList.remove("hidden");
-  }
-  function openShop(val) {
-    state.shopOpen = val;
-    document.getElementById("shopScreen").classList.toggle("open", val);
-    syncShopMusic(); updateTouch();
-  }
-  function triggerAttack() {
-    if (!state.running || state.paused || state.shopOpen || !isLandscape() || player.attackCooldown > 0) return;
-    player.attackCooldown = 0.28;
-    state.attacks.push({ x:player.x + (player.facing > 0 ? player.w : -24), y:player.y + player.h * 0.42, w:24, h:14, vx:player.facing * 460, dmg:player.dmg, life:0.7 });
-  }
-  function gainExp(amt) {
-    player.exp += amt;
-    while (player.exp >= player.expToNext) { player.exp -= player.expToNext; player.level += 1; player.expToNext = Math.round(player.expToNext * 1.35); player.maxHp += 5; player.hp = player.maxHp; player.dmg += 2; }
-    updateHud();
-  }
-  const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-
-      let keeperStep = 0;
-  setInterval(() => {
-    if (!state.shopOpen || !isLandscape()) return;
-    const valid = keeperFrames.filter(img => img && img.complete && img.naturalWidth > 4 && img.naturalHeight > 4);
-    const el = document.getElementById("keeperSprite");
-    if (!valid.length || !el) return;
-    const seq = (Array.isArray(keeperSequence) && keeperSequence.length)
-      ? keeperSequence.map(i => i % valid.length)
-      : valid.map((_, i) => i);
-    const idx = seq[keeperStep % seq.length];
-    keeperStep = (keeperStep + 1) % seq.length;
-    el.style.opacity = "0.25";
-    setTimeout(() => {
-      if (!state.shopOpen) return;
-      el.src = valid[idx].src;
-      el.style.transform = idx === 1 ? "scale(1.1)" : idx === 2 ? "translateY(-2px) scale(1.08)" : "scale(1.06)";
-      el.style.opacity = "1";
-    }, 120);
-  }, 850);
-
+  window.addEventListener("resize", handleOrientation); window.addEventListener("orientationchange", () => setTimeout(handleOrientation, 60)); handleOrientation();
+  function updateHud() { document.getElementById("hudStats").textContent = `Ур. ${player.level} | HP: ${Math.max(0, Math.ceil(player.hp))}/${player.maxHp} | EXP: ${player.exp}/${player.expToNext}`; document.getElementById("hpBar").style.width = `${Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100))}%`; document.getElementById("expBar").style.width = `${Math.max(0, Math.min(100, (player.exp / player.expToNext) * 100))}%`; document.getElementById("hudWave").textContent = `Уровень ${state.currentLevel}`; }
+  function renderLevelGrid() { const grid = document.getElementById("levelGrid"); grid.innerHTML = ""; for (let lvl = 1; lvl <= 10; lvl++) { const unlocked = lvl <= state.unlockedLevels, btn = document.createElement("button"); btn.type = "button"; btn.className = "level-btn " + (unlocked ? "unlocked" : "locked"); btn.textContent = unlocked ? String(lvl) : `🔒 ${lvl}`; btn.disabled = !unlocked; btn.addEventListener("click", () => { if (unlocked) startLevel(lvl); }); grid.appendChild(btn); } }
+  function openLevelSelect() { if (!isLandscape()) { handleOrientation(); return; } renderLevelGrid(); document.getElementById("levelModal").classList.add("open"); }
+  function closeLevelSelect() { document.getElementById("levelModal").classList.remove("open"); }
+  function resetRun(lvl = 1) { const lay = getLayout(); player.level = 1; player.maxHp = 20; player.hp = 20; player.exp = 0; player.expToNext = 50; player.dmg = 10; player.h = Math.round(Math.max(76, Math.min(120, lay.h * 0.30))); player.w = Math.round(player.h * 0.74); player.x = 110; player.carpetY = (lay.carpetTop + lay.carpetBottom) * 0.55; player.jumpZ = 0; player.vz = 0; player.onGround = true; player.attackCooldown = 0; player.facing = 1; state.currentLevel = lvl; state.cameraX = 0; state.levelWidth = Math.max(lay.w * 2.5, 2400); state.moving = false; state.runAnimTime = 0; state.attacks = []; updateHud(); }
+  function startLevel(lvl = 1) { if (!isLandscape()) { handleOrientation(); return; } closeLevelSelect(); resetRun(lvl); state.running = true; state.paused = false; state.autoPausedByRot = false; document.getElementById("mainMenu").classList.add("hidden"); document.getElementById("hud").classList.add("active"); document.getElementById("pauseModal").classList.remove("open"); updateTouch(); }
+  function setPaused(val) { if (!state.running) return; state.paused = val; if (!val) state.autoPausedByRot = false; document.getElementById("pauseModal").classList.toggle("open", val && isLandscape()); updateTouch(); }
+  function backToMenu() { state.running = false; state.paused = false; state.autoPausedByRot = false; document.getElementById("pauseModal").classList.remove("open"); document.getElementById("hud").classList.remove("active"); document.getElementById("touchControls").classList.remove("active"); document.getElementById("mainMenu").classList.remove("hidden"); }
+  function openShop(val) { state.shopOpen = val; document.getElementById("shopScreen").classList.toggle("open", val); syncShopMusic(); updateTouch(); }
+  function triggerJump() { if (!state.running || state.paused || state.shopOpen || !isLandscape()) return; if (player.onGround) { player.vz = player.jumpSpeed; player.onGround = false; } }
+  function triggerAttack() { if (!state.running || state.paused || state.shopOpen || !isLandscape() || player.attackCooldown > 0) return; player.attackCooldown = 0.28; state.attacks.push({ x:player.x + (player.facing > 0 ? player.w : -24), y:(player.carpetY - player.jumpZ) - player.h * 0.55, w:24, h:14, vx:player.facing * 480, dmg:player.dmg, life:0.7 }); }
+  let keeperStep = 0;
+  setInterval(() => { if (!state.shopOpen || !isLandscape()) return; const valid = keeperFrames.filter(img => img && img.complete && img.naturalWidth > 4), el = document.getElementById("keeperSprite"); if (!valid.length || !el) return; const idx = keeperSequence[keeperStep % keeperSequence.length] % valid.length; keeperStep = (keeperStep + 1) % keeperSequence.length; el.style.opacity = "0.25"; setTimeout(() => { if (!state.shopOpen) return; el.src = valid[idx].src; el.style.transform = idx === 1 ? "scale(1.1)" : idx === 2 ? "translateY(-2px) scale(1.08)" : "scale(1.06)"; el.style.opacity = "1"; }, 120); }, 850);
   document.getElementById("btnFullscreenToggle").addEventListener("click", async () => { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch (e) {} });
   document.getElementById("btnStart").addEventListener("click", openLevelSelect);
+  document.getElementById("closeLevels").addEventListener("click", closeLevelSelect);
   document.getElementById("btnPause").addEventListener("click", () => setPaused(true));
   document.getElementById("btnResume").addEventListener("click", () => setPaused(false));
   document.getElementById("btnPauseShop").addEventListener("click", () => openShop(true));
@@ -381,146 +166,57 @@
   document.getElementById("closeShop").addEventListener("click", () => openShop(false));
   document.getElementById("btnOpenSettings").addEventListener("click", () => document.getElementById("settingsModal").classList.add("open"));
   document.getElementById("closeSettings").addEventListener("click", () => document.getElementById("settingsModal").classList.remove("open"));
-  document.getElementById("closeLevels").addEventListener("click", closeLevelSelect);
   document.getElementById("controlModeSelect").addEventListener("change", (e) => { state.controlMode = e.target.value; updateTouch(); });
+  document.getElementById("mobileWalkStyle").addEventListener("change", (e) => { state.mobileWalkStyle = e.target.value; localStorage.setItem("rs_walk_style", state.mobileWalkStyle); updateTouch(); });
   document.getElementById("soundEnabled").addEventListener("change", (e) => { state.soundEnabled = e.target.checked; syncShopMusic(); });
   document.getElementById("soundVolume").addEventListener("input", (e) => { state.volume = parseFloat(e.target.value); syncShopMusic(); });
-
-  window.addEventListener("keydown", (e) => {
-    if (e.code === "Escape" && state.running && !state.shopOpen && isLandscape()) setPaused(!state.paused);
-    if (e.code === "KeyA" || e.code === "ArrowLeft") input.left = true;
-    if (e.code === "KeyD" || e.code === "ArrowRight") input.right = true;
-    if (e.code === "KeyW" || e.code === "ArrowUp") { if (state.running && !state.paused) e.preventDefault(); input.up = true; }
-    if (e.code === "KeyS" || e.code === "ArrowDown") { if (state.running && !state.paused) e.preventDefault(); input.down = true; }
-    if (e.code === "Space") { if (state.running && !state.paused) { e.preventDefault(); input.jump = true; } }
-    if (e.code === "KeyF" || e.code === "Enter") input.attack = true;
-  });
-  window.addEventListener("keyup", (e) => {
-    if (e.code === "KeyA" || e.code === "ArrowLeft") input.left = false;
-    if (e.code === "KeyD" || e.code === "ArrowRight") input.right = false;
-    if (e.code === "KeyW" || e.code === "ArrowUp") input.up = false;
-    if (e.code === "KeyS" || e.code === "ArrowDown") input.down = false;
-    if (e.code === "Space") input.jump = false;
-    if (e.code === "KeyF" || e.code === "Enter") input.attack = false;
-  });
+  window.addEventListener("keydown", (e) => { if (e.code === "Escape" && state.running && !state.shopOpen && isLandscape()) setPaused(!state.paused); if (e.code === "KeyA" || e.code === "ArrowLeft") input.left = true; if (e.code === "KeyD" || e.code === "ArrowRight") input.right = true; if (e.code === "KeyW" || e.code === "ArrowUp") { if (state.running && !state.paused) e.preventDefault(); input.up = true; } if (e.code === "KeyS" || e.code === "ArrowDown") { if (state.running && !state.paused) e.preventDefault(); input.down = true; } if (e.code === "Space") { if (state.running && !state.paused) { e.preventDefault(); triggerJump(); } } if (e.code === "KeyF" || e.code === "Enter") input.attack = true; });
+  window.addEventListener("keyup", (e) => { if (e.code === "KeyA" || e.code === "ArrowLeft") input.left = false; if (e.code === "KeyD" || e.code === "ArrowRight") input.right = false; if (e.code === "KeyW" || e.code === "ArrowUp") input.up = false; if (e.code === "KeyS" || e.code === "ArrowDown") input.down = false; if (e.code === "KeyF" || e.code === "Enter") input.attack = false; });
   canvas.addEventListener("pointerdown", (e) => { if (state.running && !state.paused && !state.shopOpen && isLandscape() && state.controlMode !== "mobile" && e.pointerType === "mouse") triggerAttack(); });
-  function bindBtn(id, keyOrFn) {
-    const el = document.getElementById(id); if (!el) return;
-    if (typeof keyOrFn === "function") { el.addEventListener("pointerdown", (e) => { e.preventDefault(); keyOrFn(); }); return; }
-    el.addEventListener("pointerdown", (e) => { e.preventDefault(); input[keyOrFn] = true; });
-    el.addEventListener("pointerup", (e) => { e.preventDefault(); input[keyOrFn] = false; });
-    el.addEventListener("pointercancel", () => { input[keyOrFn] = false; });
-    el.addEventListener("pointerleave", () => { input[keyOrFn] = false; });
-  }
-  bindBtn("tLeft", "left"); bindBtn("tRight", "right"); bindBtn("tUp", "up"); bindBtn("tAttack", triggerAttack);
-
+  function bindBtn(id, k) { const el = document.getElementById(id); if (!el) return; if (typeof k === "function") { el.addEventListener("pointerdown", (e) => { e.preventDefault(); k(); }); return; } el.addEventListener("pointerdown", (e) => { e.preventDefault(); input[k] = true; }); el.addEventListener("pointerup", () => { input[k] = false; }); el.addEventListener("pointercancel", () => { input[k] = false; }); el.addEventListener("pointerleave", () => { input[k] = false; }); }
+  bindBtn("tLeft", "left"); bindBtn("tRight", "right"); bindBtn("tUp", "up"); bindBtn("tDown", "down"); bindBtn("tJump", triggerJump); bindBtn("tAttack", triggerAttack);
+  const joyZone = document.getElementById("joystickZone"), joyKnob = document.getElementById("joystickKnob"); let joyPid = null; const maxJoyR = 40;
+  function updateJoy(cx, cy) { const r = joyZone.getBoundingClientRect(); let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2), d = Math.hypot(dx, dy); if (d > maxJoyR) { dx = (dx / d) * maxJoyR; dy = (dy / d) * maxJoyR; } joyKnob.style.transform = `translate(${dx}px, ${dy}px)`; input.joyX = Math.abs(dx / maxJoyR) > 0.14 ? (dx / maxJoyR) : 0; input.joyY = Math.abs(dy / maxJoyR) > 0.14 ? (dy / maxJoyR) : 0; }
+  function resetJoy() { joyPid = null; input.joyX = 0; input.joyY = 0; joyKnob.style.transform = "translate(0px,0px)"; }
+  joyZone.addEventListener("pointerdown", (e) => { e.preventDefault(); joyPid = e.pointerId; joyZone.setPointerCapture(e.pointerId); updateJoy(e.clientX, e.clientY); });
+  joyZone.addEventListener("pointermove", (e) => { if (e.pointerId === joyPid) updateJoy(e.clientX, e.clientY); });
+  joyZone.addEventListener("pointerup", (e) => { if (e.pointerId === joyPid) resetJoy(); });
+  joyZone.addEventListener("pointercancel", (e) => { if (e.pointerId === joyPid) resetJoy(); });
   function update(dt) {
-    if (!isLandscape()) return;
-    state.worldTime += dt;
-    const w = stage.clientWidth, floorY = getFloorY(), moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    state.moving = moveX !== 0;
-    if (state.moving) { player.facing = moveX; state.runAnimTime += dt; }
-    if (input.up && player.onGround) { player.vy = -player.jumpSpeed; player.onGround = false; }
-    if (input.attack) triggerAttack();
-    player.vy += 1450 * dt; player.y += player.vy * dt;
-    if (player.y + player.h >= floorY) { player.y = floorY - player.h; player.vy = 0; player.onGround = true; }
-    if (player.attackCooldown > 0) player.attackCooldown -= dt;
-
-    player.x = Math.max(8, Math.min(state.levelWidth - player.w - 8, player.x + moveX * player.speed * dt));
-    const viewW = w / CAMERA_ZOOM;
-    const targetCam = Math.max(0, Math.min(Math.max(0, state.levelWidth - viewW), player.x + player.w * 0.5 - viewW * 0.38));
+    if (!isLandscape()) return; state.worldTime += dt; const lay = getLayout();
+    let mx = (input.right ? 1 : 0) - (input.left ? 1 : 0), my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+    if (Math.abs(input.joyX) > 0.01 || Math.abs(input.joyY) > 0.01) { mx = input.joyX; my = input.joyY; }
+    state.moving = Math.hypot(mx, my) > 0.05; if (Math.abs(mx) > 0.05) player.facing = mx > 0 ? 1 : -1; if (state.moving) state.runAnimTime += dt;
+    player.x = Math.max(12, Math.min(state.levelWidth - player.w - 12, player.x + mx * player.speed * dt));
+    player.carpetY = Math.max(lay.carpetTop, Math.min(lay.carpetBottom, player.carpetY + my * player.vSpeed * dt));
+    if (!player.onGround) { player.vz -= 1450 * dt; player.jumpZ += player.vz * dt; if (player.jumpZ <= 0) { player.jumpZ = 0; player.vz = 0; player.onGround = true; } }
+    if (input.attack) triggerAttack(); if (player.attackCooldown > 0) player.attackCooldown -= dt;
+    const targetCam = Math.max(0, Math.min(Math.max(0, state.levelWidth - lay.w), player.x + player.w * 0.5 - lay.w * 0.36));
     state.cameraX += (targetCam - state.cameraX) * Math.min(1, dt * 10);
-
-    for (let i = state.attacks.length - 1; i >= 0; i--) {
-      const a = state.attacks[i];
-      a.x += a.vx * dt;
-      a.life -= dt;
-      if (a.life <= 0 || a.x < state.cameraX - 60 || a.x > state.cameraX + w + 60) state.attacks.splice(i, 1);
-    }
+    for (let i = state.attacks.length - 1; i >= 0; i--) { const a = state.attacks[i]; a.x += a.vx * dt; a.life -= dt; if (a.life <= 0 || a.x < state.cameraX - 60 || a.x > state.cameraX + lay.w + 60) state.attacks.splice(i, 1); }
   }
-
   function render() {
-    if (!isLandscape()) return;
-    const w = stage.clientWidth, h = stage.clientHeight, floorY = getFloorY();
-    ctx.clearRect(0, 0, w, h);
-
-    if (levelBgLayer) {
-      const showBg = state.running && !state.shopOpen && isLandscape();
-      levelBgLayer.style.display = showBg ? "block" : "none";
-      if (showBg) {
-        const bgW = Math.max(w, state.levelWidth || w);
-        levelBgLayer.style.width = bgW + "px";
-        levelBgLayer.style.height = h + "px";
-        levelBgLayer.style.transform = `translate3d(${-(state.cameraX || 0) * 0.35}px, 0px, 0)`;
-      }
-    }
-    ctx.fillStyle = "#141926"; ctx.fillRect(0, 0, w, h);
-    if (levelBgImg.complete && levelBgImg.naturalWidth > 0) {
-      const bgW = Math.max(w, state.levelWidth);
-      ctx.drawImage(levelBgImg, -state.cameraX, 0, bgW, h);
-    }
-
-    ctx.save();
-    ctx.translate(0, h * (1 - CAMERA_ZOOM));
-    ctx.scale(CAMERA_ZOOM, CAMERA_ZOOM);
-
-    const floorH = Math.max(46, Math.round((h - floorY) * 1.15));
-    const drawFloorY = floorY - Math.round(floorH * 0.14);
-    const camX = state.cameraX || 0;
-    const endWorldX = Math.max(w, state.levelWidth || w);
-    if (state.currentLevel === 1 && floorStartImg.complete && floorStartImg.naturalWidth > 0 && floorTileImg.complete && floorTileImg.naturalWidth > 0) {
-      const startW = Math.round(floorH * (floorStartImg.naturalWidth / floorStartImg.naturalHeight));
-      const tileW = Math.max(32, Math.round(floorH * (floorTileImg.naturalWidth / floorTileImg.naturalHeight)));
-      // Стартовый кусок ковра в начале уровня (0 .. startW)
-      if (camX < startW + 20) {
-        ctx.drawImage(floorStartImg, -camX, drawFloorY, startW, floorH);
-      }
-      // Зацикленный ковёр до конца уровня
-      let worldX = startW;
-      if (camX > startW) {
-        const skip = Math.floor((camX - startW) / tileW);
-        worldX += skip * tileW;
-      }
-      while (worldX < endWorldX && worldX - camX < w + tileW) {
-        ctx.drawImage(floorTileImg, worldX - camX, drawFloorY, tileW + 1, floorH);
-        worldX += tileW;
-      }
-    } else {
-      ctx.fillStyle = "rgba(24,28,38,0.88)"; ctx.fillRect(0, floorY, w + 40, h - floorY + 40);
-      ctx.fillStyle = "#ffcc00"; ctx.fillRect(0, floorY, w + 40, 3);
-    }
-
+    if (!isLandscape()) return; const lay = getLayout(), { w, h, horizonY, floorH } = lay; ctx.clearRect(0, 0, w, h);
+    const validBg = castleBgFrames.filter(img => img.complete && img.naturalWidth > 0);
+    const bgFrame = validBg.length > 0 ? validBg[Math.floor(state.worldTime * BG_FPS) % validBg.length] : (fallbackBg.complete && fallbackBg.naturalWidth > 0 ? fallbackBg : null);
+    if (bgFrame) { const skyH = horizonY + 12, sc = Math.max(w / bgFrame.naturalWidth, skyH / bgFrame.naturalHeight), dw = Math.ceil(bgFrame.naturalWidth * sc), dh = Math.ceil(bgFrame.naturalHeight * sc), dy = skyH - dh, px = (state.cameraX * 0.25) % dw; ctx.drawImage(bgFrame, -px, dy, dw, dh); if (dw - px < w) ctx.drawImage(bgFrame, dw - px - 1, dy, dw, dh); } else { ctx.fillStyle = "#16192c"; ctx.fillRect(0, 0, w, horizonY); }
+    if (state.currentLevel === 1 && floorStartImg.complete && floorStartImg.naturalWidth > 0 && floorSeamlessImg.complete && floorSeamlessImg.naturalWidth > 0) {
+      const startW = Math.round(floorH * (floorStartImg.naturalWidth / floorStartImg.naturalHeight)), tileW = Math.max(40, Math.round(floorH * (floorSeamlessImg.naturalWidth / floorSeamlessImg.naturalHeight)));
+      if (state.cameraX < startW + 10) ctx.drawImage(floorStartImg, -state.cameraX, horizonY, startW + 1, floorH);
+      let wx = startW; if (state.cameraX > startW) wx += Math.floor((state.cameraX - startW) / tileW) * tileW;
+      while (wx < state.levelWidth && wx - state.cameraX < w + tileW) { ctx.drawImage(floorSeamlessImg, wx - state.cameraX, horizonY, tileW + 1, floorH); wx += tileW; }
+    } else { ctx.fillStyle = "#222738"; ctx.fillRect(0, horizonY, w, floorH); ctx.fillStyle = "#ffcc00"; ctx.fillRect(0, horizonY, w, 3); }
     for (const a of state.attacks) { ctx.fillStyle = "#ffcc00"; ctx.fillRect(a.x - state.cameraX, a.y, a.w, a.h); }
-
-    const valid = heroFrames.filter(img => img.complete && img.naturalWidth > 0);
-    const validJump = jumpFrames.filter(img => img.complete && img.naturalWidth > 0);
-    const drawX = player.x - state.cameraX;
-    ctx.save();
-    if (player.facing < 0) { ctx.translate(drawX + player.w, player.y); ctx.scale(-1, 1); }
-    else { ctx.translate(drawX, player.y); }
-    if (!player.onGround && validJump.length > 0) {
-      // Кадры прыжка jump_1..jump_4 по фазе полёта (взлёт -> пик -> падение)
-      const norm = Math.max(0, Math.min(0.999, (player.vy + player.jumpSpeed) / (player.jumpSpeed * 2)));
-      const jIdx = Math.floor(norm * validJump.length);
-      ctx.drawImage(validJump[jIdx], 0, 0, player.w, player.h);
-    } else if (valid.length > 0) {
-      const straightIdx = Math.min(HERO_STRAIGHT_IDX, valid.length - 1);
-      const step = Math.floor(state.runAnimTime * 9) % valid.length;
-      const fIdx = state.moving ? ((straightIdx + step) % valid.length) : straightIdx;
-      ctx.drawImage(valid[fIdx], 0, 0, player.w, player.h);
-    } else {
-      ctx.fillStyle = "#38bdf8"; ctx.fillRect(0, 0, player.w, player.h);
-    }
-    ctx.restore();
+    const drawX = player.x - state.cameraX, footY = player.carpetY, drawY = footY - player.h - player.jumpZ;
+    ctx.fillStyle = "rgba(0,0,0,0.36)"; ctx.beginPath(); const sh = Math.max(0.45, 1 - player.jumpZ / 220); ctx.ellipse(drawX + player.w * 0.5, footY - 2, player.w * 0.34 * sh, 7 * sh, 0, 0, Math.PI * 2); ctx.fill();
+    const vRun = heroFrames.filter(i => i.complete && i.naturalWidth > 0), vJump = jumpFrames.filter(i => i.complete && i.naturalWidth > 0);
+    ctx.save(); if (player.facing < 0) { ctx.translate(drawX + player.w, drawY); ctx.scale(-1, 1); } else { ctx.translate(drawX, drawY); }
+    if (!player.onGround && vJump.length > 0) { const n = Math.max(0, Math.min(0.999, (-player.vz + player.jumpSpeed) / (player.jumpSpeed * 2))); ctx.drawImage(vJump[Math.floor(n * vJump.length)], 0, 0, player.w, player.h); }
+    else if (vRun.length > 0) { const sIdx = Math.min(HERO_STRAIGHT_IDX, vRun.length - 1), st = Math.floor(state.runAnimTime * 9) % vRun.length; ctx.drawImage(vRun[state.moving ? ((sIdx + st) % vRun.length) : sIdx], 0, 0, player.w, player.h); }
+    else { ctx.fillStyle = "#38bdf8"; ctx.fillRect(0, 0, player.w, player.h); }
     ctx.restore();
   }
-
-  function loop(ts) {
-    if (!state.lastTime) state.lastTime = ts;
-    const dt = Math.min(0.05, (ts - state.lastTime) / 1000); state.lastTime = ts;
-    if (state.running && !state.paused && !state.shopOpen && isLandscape()) update(dt);
-    render(); requestAnimationFrame(loop);
-  }
+  function loop(ts) { if (!state.lastTime) state.lastTime = ts; const dt = Math.min(0.05, (ts - state.lastTime) / 1000); state.lastTime = ts; if (state.running && !state.paused && !state.shopOpen && isLandscape()) update(dt); render(); requestAnimationFrame(loop); }
   requestAnimationFrame(loop);
 })();
 </script>
